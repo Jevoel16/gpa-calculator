@@ -21,7 +21,7 @@ Every `/api/gpa/*` endpoint requires a signed-in session. After a first OAuth si
 | `POST` | `/api/gpa/save` | Save a term `{ termName, courses[], scaleId? }`; without `scaleId` the account default is used |
 | `PUT` | `/api/gpa/:id` | Update a term; without `scaleId` it keeps its own scale |
 | `DELETE` | `/api/gpa/:id` | Delete a term |
-| `POST` | `/api/gpa/calculate-cumulative` | Compute CGPA `{ scaleId?, termIds[], additionalSubjects[] }`; `400` if the terms use different grading systems |
+| `POST` | `/api/gpa/calculate-cumulative` | Compute CGPA `{ scaleId?, termIds[], additionalSubjects[] }`; `400` if the terms use different grading systems or an additional subject is invalid |
 | `GET` | `/api/gpa/cgpa` | One page of saved CGPA records, newest first; see [Lists](#lists) |
 | `POST` | `/api/gpa/save-cgpa` | Save a CGPA record (recomputed on the server) |
 | `DELETE` | `/api/gpa/cgpa/:id` | Delete a CGPA record |

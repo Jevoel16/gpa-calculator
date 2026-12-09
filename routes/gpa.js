@@ -88,7 +88,14 @@ async function computeCumulative(userId, requestedScaleId, termIds, additionalSu
     throw new CumulativeError('Selected terms use different grading systems. Pick terms from one grading system.');
   }
 
-  const extras = Array.isArray(additionalSubjects) ? sanitizeCourses(additionalSubjects, scale) || [] : [];
+  // One bad subject fails the request, rather than dropping every subject from the result
+  const noExtras = additionalSubjects == null || (Array.isArray(additionalSubjects) && !additionalSubjects.length);
+  const extras = noExtras ? [] : sanitizeCourses(additionalSubjects, scale);
+  if (!extras) {
+    throw new CumulativeError(
+      `Each additional subject needs a name, valid units and a grade on the ${scale.name} scale`
+    );
+  }
 
   let totalGradePoints = 0;
   let gpaUnits = 0;

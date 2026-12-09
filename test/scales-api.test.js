@@ -122,6 +122,27 @@ test("a cumulative GPA uses and stores the terms' scale", async () => {
   assert.equal(insertOf('cgpa_records').params.at(-1), 'msu-iit');
 });
 
+test('an invalid additional subject fails the cumulative GPA instead of being dropped', async () => {
+  const good = { name: 'PE', units: 2, grade: '1.00' };
+  for (const bad of [
+    { ...good, units: 99 },
+    { ...good, grade: 'A' },
+    { ...good, name: '' },
+  ]) {
+    const body = { scaleId: 'msu-iit', additionalSubjects: [good, bad] };
+    const calc = await send('POST', '/api/gpa/calculate-cumulative', body);
+    assert.equal(calc.status, 400, JSON.stringify(bad));
+    assert.match((await calc.json()).error, /additional subject/);
+    const save = await send('POST', '/api/gpa/save-cgpa', { recordName: 'Year 1', ...body });
+    assert.equal(save.status, 400);
+  }
+  assert.equal(insertOf('cgpa_records'), undefined);
+
+  const ok = await send('POST', '/api/gpa/calculate-cumulative', { scaleId: 'msu-iit', additionalSubjects: [good] });
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).cumulativeGpa, 1);
+});
+
 test('the default grading system preference is validated', async () => {
   db = () => [{ affectedRows: 1 }];
   assert.equal((await send('PUT', '/api/auth/preferences', { defaultScale: 'nope' })).status, 400);
