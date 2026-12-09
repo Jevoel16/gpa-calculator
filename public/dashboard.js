@@ -1,4 +1,5 @@
 const Scales = window.GradingScales;
+const Cumulative = window.CumulativeState;
 let defaultScaleId = Scales.DEFAULT_SCALE_ID; // the account's choice, set by loadMe()
 let termScale = Scales.getScale(defaultScaleId); // scale of the term in the New Term form
 let cumulativeScaleId = null; // scale picked in the Cumulative view; null until history loads
@@ -6,6 +7,9 @@ const MYIIT_SCALE_ID = 'msu-iit';
 let allHistory = [];
 let additionalSubjects = [];
 let editingRecordId = null;
+const Calc = Cumulative.Status;
+let cumulative = Cumulative.initial; // changed only by dispatchCumulative()
+let cumulativeDone = Promise.resolve(); // settles when the latest calculation does
 
 const icons = {
   trash:
@@ -644,18 +648,50 @@ function displayAdditionalSubjects() {
   });
 }
 
-function resetCumulativeDisplay(text = '0.00') {
-  $('totalUnitsDisplay').textContent = text === '0.00' ? '0' : text;
-  $('gradePointsDisplay').textContent = text;
-  $('cumulativeGpaDisplay').textContent = text;
-  window.currentCGPA = null;
+function setCumulativeValues(units, points, gpa) {
+  $('totalUnitsDisplay').textContent = units;
+  $('gradePointsDisplay').textContent = points;
+  $('cumulativeGpaDisplay').textContent = gpa;
+}
+
+function renderCumulative() {
+  const shown = Cumulative.shownResult(cumulative);
+  switch (cumulative.status) {
+    case Calc.IDLE:
+      setCumulativeValues('0', '0.00', '0.00');
+      break;
+    case Calc.CALCULATING:
+    case Calc.READY:
+      if (shown) {
+        const scale = Scales.getScale(shown.scaleId) || cumulativeScale();
+        setCumulativeValues(shown.totalUnits, shown.totalGradePoints, formatGpa(shown.cumulativeGpa, scale));
+      } else setCumulativeValues('—', '—', '—');
+      break;
+    case Calc.FAILED:
+      setCumulativeValues('—', '—', '—');
+      break;
+    default:
+      throw new Error(`Unknown cumulative status: ${cumulative.status}`);
+  }
+  if (cumulative.status === Calc.CALCULATING) $('cumulativeStats').setAttribute('aria-busy', 'true');
+  else $('cumulativeStats').removeAttribute('aria-busy');
   updateSaveRow();
 }
 
-// The "Name this CGPA" row only belongs on the Saved terms tab, and only once there is a CGPA to save
+function dispatchCumulative(event) {
+  const next = Cumulative.transition(cumulative, event);
+  if (next === cumulative) return;
+  cumulative = next;
+  renderCumulative();
+  if (cumulative.status === Calc.FAILED && cumulative.message !== 'Signed out')
+    toast(`Couldn't calculate your CGPA: ${cumulative.message}`, 'error');
+}
+
+// Shown on the Saved terms tab once there is a CGPA to save; it stays put while saveCgpa() waits for a new one
 function updateSaveRow() {
   const onTerms = !$('termsPane').classList.contains('hidden');
-  $('cgpaSaveSection').classList.toggle('hidden', !(onTerms && window.currentCGPA));
+  const shown = Cumulative.shownResult(cumulative);
+  $('cgpaSaveSection').classList.toggle('hidden', !(onTerms && shown && shown.gpaUnits > 0));
 }
 
 function updateCumulativeGpa() {
@@ -663,36 +699,23 @@ function updateCumulativeGpa() {
     Number(el.dataset.termId)
   );
   if (selectedTermIds.length === 0 && additionalSubjects.length === 0) {
-    resetCumulativeDisplay();
+    dispatchCumulative({ type: 'cleared' });
     return;
   }
   calculateCumulativeGpaServer(selectedTermIds, additionalSubjects);
 }
 
-// Ignores responses from earlier calculations that finish after a newer one
 let cumulativeRequestId = 0;
 
-async function calculateCumulativeGpaServer(termIds, additionalSubjects = []) {
+function calculateCumulativeGpaServer(termIds, subjects) {
   const requestId = ++cumulativeRequestId;
-  try {
-    const response = await api('/api/gpa/calculate-cumulative', {
-      method: 'POST',
-      body: JSON.stringify({ scaleId: cumulativeScale().id, termIds, additionalSubjects }),
-    });
-    if (requestId !== cumulativeRequestId) return;
-
-    const scale = Scales.getScale(response.scaleId) || cumulativeScale();
-    $('totalUnitsDisplay').textContent = response.totalUnits;
-    $('gradePointsDisplay').textContent = response.totalGradePoints;
-    $('cumulativeGpaDisplay').textContent = formatGpa(response.cumulativeGpa, scale);
-
-    // The server recomputes the CGPA from these inputs when it is saved
-    window.currentCGPA =
-      response.gpaUnits > 0 ? { scaleId: scale.id, termIds, additionalSubjects: [...additionalSubjects] } : null;
-    updateSaveRow();
-  } catch (err) {
-    if (requestId === cumulativeRequestId) resetCumulativeDisplay('Error');
-  }
+  // The server recomputes the CGPA from these inputs when it is saved
+  const inputs = { scaleId: cumulativeScale().id, termIds, additionalSubjects: [...subjects] };
+  dispatchCumulative({ type: 'started', requestId, inputs });
+  cumulativeDone = api('/api/gpa/calculate-cumulative', { method: 'POST', body: JSON.stringify(inputs) }).then(
+    result => dispatchCumulative({ type: 'succeeded', requestId, result }),
+    err => dispatchCumulative({ type: 'failed', requestId, message: err.message })
+  );
 }
 
 async function loadCgpaRecords() {
@@ -743,14 +766,19 @@ async function loadCgpaRecords() {
 async function saveCgpa() {
   const recordName = $('cgpaRecordName').value.trim();
   if (!recordName) return toast('Record name is required', 'error');
-  if (!window.currentCGPA) return toast('No CGPA calculated. Select terms or add subjects.', 'error');
 
   const btn = $('saveCgpaBtn');
   btn.disabled = true;
   try {
+    // Save what is on screen once it is final, never the selection from before the last click
+    while (cumulative.status === Calc.CALCULATING) await cumulativeDone;
+    if (!Cumulative.canSave(cumulative)) {
+      toast('No CGPA calculated. Select terms or add subjects.', 'error');
+      return;
+    }
     const saved = await api('/api/gpa/save-cgpa', {
       method: 'POST',
-      body: JSON.stringify({ recordName, ...window.currentCGPA }),
+      body: JSON.stringify({ recordName, ...cumulative.inputs }),
     });
     toast(`Saved “${saved.recordName}” · CGPA ${formatGpa(saved.cumulativeGpa, scaleOf(saved))}`);
     $('cgpaRecordName').value = '';

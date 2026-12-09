@@ -27,6 +27,7 @@ gpa-calculator/
 │   ├── dashboard.js       # Dashboard logic
 │   ├── grading-scales.js  # Grading systems as data + GPA math, shared by the server and dashboard
 │   ├── myiit-paste.js     # Parses grades copied from MyIIT (also used by the tests)
+│   ├── cumulative-state.js # State machine for the Cumulative view's calculation
 │   ├── darkmode.js        # Theme handling (follows the system until you choose)
 │   ├── fonts/             # Self-hosted Inter variable font and its OFL license
 │   ├── icons/             # App icons (192, 512, maskable, Apple touch icon)
@@ -63,6 +64,7 @@ The tests use Node's built-in test runner and need **no database** (they point a
 | `test/scales-api.test.js` | Routes with a stubbed database: account-default scale, saving on a percentage preset, an all-failing CGPA on a 4.0 scale, unknown scale ids, grades off the scale, edits keeping their scale, refusing mixed-scale CGPAs, the preferences endpoint |
 | `test/gpa.test.js` | Weighted GPA, `P` / `INC` / `DROP` rules, input validation limits, optional course code |
 | `test/myiit-paste.test.js` | Parsing MyIIT copies: term name, courses, grade normalising, spaced copies, ignoring ordinary text |
+| `test/cumulative-state.test.js` | The cumulative calculation machine: every allowed transition, stale and out-of-place answers ignored, when a CGPA can be saved |
 | `test/password.test.js` | scrypt hashing, salts, verification, rejecting non-scrypt values |
 | `test/rate-limit.test.js` | Failure counting, windows, clearing, memory fallback |
 | `test/api.test.js` | 401 on private routes, `no-store`, security headers, cross-origin block, bad JSON / missing / too-large bodies, OAuth `state` and short session, robots/sitemap, redirects, 404s, static assets |
@@ -103,6 +105,7 @@ Background that used to live in long code comments.
 - **Grading scales** (`public/grading-scales.js`): the systems are plain data shared by the dashboard (browser global) and the server (CommonJS), so both compute the same GPA. A shipped scale's grade → points mapping must never change, because saved terms are recomputed from it; fix a scale by shipping a new id. When a term switches scales, a numeric grade carries over only between scales of the same kind ("1.50" on MSU-IIT is not 1.5% or a 4.0-scale 1.5), and marks such as `P` or `INC` carry over only if the new scale has them.
 - **Scale lookup** (`lib/scales.js`): every route resolves scale ids here, so user-defined scales (a future `grading_scales` table with ids like `custom:12`) can plug in in one place.
 - **MyIIT paste** (`public/myiit-paste.js`): parses a block like `SY: 2023-2024 SEM: 1 (BSIT:…)` followed by `CODE<TAB>Title<TAB>Grade` lines. Shared by the dashboard and the tests.
+- **State machines**: listed with their transition tables in [`state-machines.md`](state-machines.md).
 - **Rate limiting** (`lib/rate-limit.js`): failure counts live in MySQL (`auth_attempts`) so every serverless instance shares them. If the database is unreachable it falls back to an in-memory map, so a database hiccup never disables the guard.
 - **Sessions** (`server.js`): the session store reuses the app's MySQL pool so a serverless instance doesn't open a second set of connections; the tests run without a database and keep sessions in memory.
 - **Theme** (`public/darkmode.js`): runs in `<head>` to apply the saved or system theme before the first paint. With no saved choice the page follows the system theme live; picking the system's own theme clears the saved choice.

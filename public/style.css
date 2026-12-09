@@ -1118,6 +1118,11 @@ input[aria-invalid='true'] {
   margin-top: 4px;
   font-variant-numeric: tabular-nums;
 }
+/* The delay keeps quick recalculations from flickering */
+.stat-grid[aria-busy='true'] .stat-value {
+  opacity: 0.55;
+  transition: opacity 0.2s 0.15s;
+}
 
 .gpa-hero {
   padding: 22px;
