@@ -6,7 +6,9 @@ let cumulativeScaleId = null; // scale picked in the Cumulative view; null until
 const MYIIT_SCALE_ID = 'msu-iit';
 let allHistory = [];
 let additionalSubjects = [];
-let editingRecordId = null;
+const TermForm = window.TermFormState;
+const FormMode = TermForm.Status;
+let termForm = TermForm.initial; // changed only by dispatchTermForm()
 const Calc = Cumulative.Status;
 let cumulative = Cumulative.initial; // changed only by dispatchCumulative()
 let cumulativeDone = Promise.resolve(); // settles when the latest calculation does
@@ -179,7 +181,8 @@ async function loadMe() {
   $('historyScale').innerHTML = scaleOptionsHtml(defaultScaleId);
   renderScalePanel(Scales.getScale(defaultScaleId));
   // A fresh form follows the account default; one the user already started is left alone
-  if (!editingRecordId && !readCourses().length && !$('termName').value.trim()) setTermScale(defaultScaleId);
+  if (termForm.status !== FormMode.EDITING && !readCourses().length && !$('termName').value.trim())
+    setTermScale(defaultScaleId);
 }
 
 async function saveDefaultScale() {
@@ -342,20 +345,40 @@ function changeTermScale() {
 function resetTermForm() {
   $('termName').value = '';
   $('coursesBody').innerHTML = '';
-  setEditing(null);
+  dispatchTermForm({ type: 'cleared' });
   setTermScale(defaultScaleId);
-  $('calcMsg').textContent = '';
   addRow();
   addRow();
   addRow();
 }
 
-function setEditing(record) {
-  editingRecordId = record ? record.id : null;
-  $('saveBtn').textContent = record ? 'Update record' : 'Save record';
+function renderTermForm() {
   const banner = $('editingBanner');
-  banner.classList.toggle('hidden', !record);
-  banner.textContent = record ? `Editing “${record.termName}” — saving will update this record.` : '';
+  switch (termForm.status) {
+    case FormMode.NEW:
+      $('saveBtn').textContent = 'Save record';
+      banner.textContent = '';
+      $('calcMsg').textContent = '';
+      break;
+    case FormMode.COPY:
+      $('saveBtn').textContent = 'Save record';
+      banner.textContent = '';
+      $('calcMsg').textContent = `Loaded a copy of “${termForm.sourceName}”. Saving creates a new record.`;
+      break;
+    case FormMode.EDITING:
+      $('saveBtn').textContent = 'Update record';
+      banner.textContent = `Editing “${termForm.termName}” — saving will update this record.`;
+      $('calcMsg').textContent = '';
+      break;
+    default:
+      throw new Error(`Unknown term form status: ${termForm.status}`);
+  }
+  banner.classList.toggle('hidden', termForm.status !== FormMode.EDITING);
+}
+
+function dispatchTermForm(event) {
+  termForm = TermForm.transition(termForm, event);
+  renderTermForm();
 }
 
 function loadTermData(record, { edit = false } = {}) {
@@ -364,8 +387,7 @@ function loadTermData(record, { edit = false } = {}) {
   setTermScale(scaleOf(record).id);
   for (const course of record.courses) addRow(course);
   if (!record.courses.length) addRow();
-  setEditing(edit ? record : null);
-  $('calcMsg').textContent = edit ? '' : `Loaded a copy of “${record.termName}”. Saving creates a new record.`;
+  dispatchTermForm({ type: edit ? 'editLoaded' : 'copyLoaded', record });
   goTo('term');
   $('coursesScroll').scrollTop = 0;
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -382,13 +404,16 @@ async function saveTerm() {
 
   const btn = $('saveBtn');
   btn.disabled = true;
+  // The mode at the click decides the request, even if another term is opened while it runs
+  const mode = termForm;
+  const editing = mode.status === FormMode.EDITING;
   try {
     const body = JSON.stringify({ termName, courses, scaleId: termScale.id });
-    const saved = editingRecordId
-      ? await api(`/api/gpa/${editingRecordId}`, { method: 'PUT', body })
+    const saved = editing
+      ? await api(`/api/gpa/${mode.recordId}`, { method: 'PUT', body })
       : await api('/api/gpa/save', { method: 'POST', body });
-    toast(`${editingRecordId ? 'Updated' : 'Saved'} “${saved.termName}” · GPA ${formatGpa(saved.gpa)}`);
-    resetTermForm();
+    toast(`${editing ? 'Updated' : 'Saved'} “${saved.termName}” · GPA ${formatGpa(saved.gpa)}`);
+    if (termForm === mode) resetTermForm();
     await loadHistory();
   } catch (e) {
     toast(e.message, 'error');
@@ -432,7 +457,7 @@ function handleTermPaste(event) {
   $('coursesBody').innerHTML = '';
   const note = switchScale();
   const rows = courses.map(course => addRow(course));
-  $('calcMsg').textContent = '';
+  dispatchTermForm({ type: 'pasted' });
   const missing = markMissingUnits(rows);
   if (missing.length) missing[0].focus();
   toast(
@@ -533,7 +558,7 @@ function renderHistory() {
 async function deleteRecord(id) {
   try {
     await api(`/api/gpa/${id}`, { method: 'DELETE' });
-    if (editingRecordId === id) resetTermForm();
+    if (TermForm.isEditing(termForm, id)) resetTermForm();
     await loadHistory();
     toast('Record deleted');
   } catch (err) {
