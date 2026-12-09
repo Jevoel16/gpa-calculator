@@ -1,5 +1,6 @@
 node_modules/
-.env
+.env*
+!.env.example
 npm-debug.log*
 .DS_Store
 
@@ -12,9 +13,8 @@ commit-msg.txt
 .claude/
 CLAUDE.md
 
-# Vercel CLI project link and pulled env files
+# Vercel CLI project link
 .vercel
-.env*.local
 
 #logos
 logo-github-rounded.png
