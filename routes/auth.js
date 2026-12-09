@@ -291,122 +291,107 @@ router.get('/github/callback', async (req, res) => {
 
 // Sign in with a username (or email) and password
 router.post('/login', async (req, res) => {
-  try {
-    const identifier = String(req.body.identifier ?? '')
-      .trim()
-      .toLowerCase();
-    const { password } = req.body;
-    if (!identifier || typeof password !== 'string' || !password || password.length > MAX_PASSWORD) {
-      return res.status(400).json({ error: 'Enter your username or email and your password' });
-    }
-
-    const limits = loginLimits(req, identifier);
-    if (await isThrottled(limits)) return res.status(429).json({ error: TOO_MANY });
-
-    const column = identifier.includes('@') ? 'email' : 'username';
-    const [rows] = await pool.query(`SELECT id, password_hash, status FROM users WHERE ${column} = ?`, [identifier]);
-    // Only active accounts have a password to check
-    const user = rows[0] && rows[0].status === Account.AccountStatus.ACTIVE ? rows[0] : null;
-
-    if (!user || !user.password_hash) {
-      dummyHash = dummyHash || (await hashPassword('not-a-real-password'));
-      await verifyPassword(password, dummyHash);
-    }
-    if (!user || !user.password_hash || !(await verifyPassword(password, user.password_hash))) {
-      await Promise.all(limits.map(l => rateLimit.recordFailure(l.key, LOGIN_WINDOW_MS)));
-      return res.status(401).json({ error: 'Invalid username/email or password' });
-    }
-
-    // Only the account counts reset; the per-IP count keeps limiting spraying from that address
-    await Promise.all([rateLimit.clear(limits[0].key), rateLimit.clear(limits[1].key)]);
-    startSession(req, Session.transition(readSession(req.session), { type: 'signedIn', userId: user.id }), err => {
-      if (err) {
-        logError(req, err);
-        return res.status(500).json({ error: 'Server error' });
-      }
-      res.json({ ok: true });
-    });
-  } catch (err) {
-    logError(req, err);
-    res.status(500).json({ error: 'Server error' });
+  const identifier = String(req.body.identifier ?? '')
+    .trim()
+    .toLowerCase();
+  const { password } = req.body;
+  if (!identifier || typeof password !== 'string' || !password || password.length > MAX_PASSWORD) {
+    return res.status(400).json({ error: 'Enter your username or email and your password' });
   }
+
+  const limits = loginLimits(req, identifier);
+  if (await isThrottled(limits)) return res.status(429).json({ error: TOO_MANY });
+
+  const column = identifier.includes('@') ? 'email' : 'username';
+  const [rows] = await pool.query(`SELECT id, password_hash, status FROM users WHERE ${column} = ?`, [identifier]);
+  // Only active accounts have a password to check
+  const user = rows[0] && rows[0].status === Account.AccountStatus.ACTIVE ? rows[0] : null;
+
+  if (!user || !user.password_hash) {
+    dummyHash = dummyHash || (await hashPassword('not-a-real-password'));
+    await verifyPassword(password, dummyHash);
+  }
+  if (!user || !user.password_hash || !(await verifyPassword(password, user.password_hash))) {
+    await Promise.all(limits.map(l => rateLimit.recordFailure(l.key, LOGIN_WINDOW_MS)));
+    return res.status(401).json({ error: 'Invalid username/email or password' });
+  }
+
+  // Only the account counts reset; the per-IP count keeps limiting spraying from that address
+  await Promise.all([rateLimit.clear(limits[0].key), rateLimit.clear(limits[1].key)]);
+  startSession(req, Session.transition(readSession(req.session), { type: 'signedIn', userId: user.id }), err => {
+    if (err) {
+      logError(req, err);
+      return res.status(500).json({ error: 'Server error' });
+    }
+    res.json({ ok: true });
+  });
 });
 
 // The account waiting for a username and password after its first OAuth sign-in
 router.get('/setup', async (req, res) => {
-  try {
-    const session = readSession(req.session);
-    if (session.status !== SessionStatus.PENDING_SETUP) return res.status(401).json({ error: 'Unauthorized' });
-    const [rows] = await pool.query('SELECT name, email, status FROM users WHERE id = ?', [session.userId]);
-    // An account already set up (say, in another tab) has nothing left to do here
-    if (!rows.length || rows[0].status !== Account.AccountStatus.PENDING_SETUP) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-    res.json({ name: rows[0].name, email: rows[0].email });
-  } catch (err) {
-    logError(req, err);
-    res.status(500).json({ error: 'Server error' });
+  const session = readSession(req.session);
+  if (session.status !== SessionStatus.PENDING_SETUP) return res.status(401).json({ error: 'Unauthorized' });
+  const [rows] = await pool.query('SELECT name, email, status FROM users WHERE id = ?', [session.userId]);
+  // An account already set up (say, in another tab) has nothing left to do here
+  if (!rows.length || rows[0].status !== Account.AccountStatus.PENDING_SETUP) {
+    return res.status(401).json({ error: 'Unauthorized' });
   }
+  res.json({ name: rows[0].name, email: rows[0].email });
 });
 
 router.post('/setup', async (req, res) => {
-  try {
-    const session = readSession(req.session);
-    const auth = Session.transition(session, { type: 'setupCompleted' });
-    if (!auth) return res.status(401).json({ error: 'Unauthorized' });
-    const { userId } = session;
+  const session = readSession(req.session);
+  const auth = Session.transition(session, { type: 'setupCompleted' });
+  if (!auth) return res.status(401).json({ error: 'Unauthorized' });
+  const { userId } = session;
 
-    const username = String(req.body.username ?? '').trim();
-    const { password } = req.body;
-    if (!USERNAME_PATTERN.test(username)) {
-      return res.status(400).json({ error: 'Username must be 3–30 characters: letters, numbers, dots or underscores' });
-    }
-    if (!isValidPassword(password)) {
-      return res.status(400).json({ error: `Password must be ${MIN_PASSWORD}–${MAX_PASSWORD} characters` });
-    }
-
-    const limits = [
-      { key: `setup|${userId}`, max: MAX_TAKEN_PER_SETUP },
-      { key: `setup-ip|${req.ip}`, max: MAX_FAILED_PER_IP },
-    ];
-    if (await isThrottled(limits)) return res.status(429).json({ error: TOO_MANY });
-    const usernameTaken = async () => {
-      await Promise.all(limits.map(l => rateLimit.recordFailure(l.key, LOGIN_WINDOW_MS)));
-      return res.status(409).json({ error: 'That username is taken' });
-    };
-
-    const [taken] = await pool.query('SELECT id FROM users WHERE username = ? AND id <> ?', [username, userId]);
-    if (taken.length) return usernameTaken();
-
-    const [accounts] = await pool.query('SELECT status FROM users WHERE id = ?', [userId]);
-    const from = accounts.length ? accounts[0].status : null;
-    const to = Account.transition(from, { type: 'setupCompleted' });
-    if (!to) return res.status(409).json({ error: ALREADY_SET_UP });
-
-    let result;
-    try {
-      // The status guard makes a second setup racing this one change nothing
-      [result] = await pool.query(
-        'UPDATE users SET username = ?, password_hash = ?, status = ? WHERE id = ? AND status = ?',
-        [username.toLowerCase(), await hashPassword(password), to, userId, from]
-      );
-    } catch (err) {
-      if (err.code === 'ER_DUP_ENTRY') return usernameTaken();
-      throw err;
-    }
-    if (!result.affectedRows) return res.status(409).json({ error: ALREADY_SET_UP });
-
-    startSession(req, auth, err => {
-      if (err) {
-        logError(req, err);
-        return res.status(500).json({ error: 'Server error' });
-      }
-      res.json({ ok: true });
-    });
-  } catch (err) {
-    logError(req, err);
-    res.status(500).json({ error: 'Server error' });
+  const username = String(req.body.username ?? '').trim();
+  const { password } = req.body;
+  if (!USERNAME_PATTERN.test(username)) {
+    return res.status(400).json({ error: 'Username must be 3–30 characters: letters, numbers, dots or underscores' });
   }
+  if (!isValidPassword(password)) {
+    return res.status(400).json({ error: `Password must be ${MIN_PASSWORD}–${MAX_PASSWORD} characters` });
+  }
+
+  const limits = [
+    { key: `setup|${userId}`, max: MAX_TAKEN_PER_SETUP },
+    { key: `setup-ip|${req.ip}`, max: MAX_FAILED_PER_IP },
+  ];
+  if (await isThrottled(limits)) return res.status(429).json({ error: TOO_MANY });
+  const usernameTaken = async () => {
+    await Promise.all(limits.map(l => rateLimit.recordFailure(l.key, LOGIN_WINDOW_MS)));
+    return res.status(409).json({ error: 'That username is taken' });
+  };
+
+  const [taken] = await pool.query('SELECT id FROM users WHERE username = ? AND id <> ?', [username, userId]);
+  if (taken.length) return usernameTaken();
+
+  const [accounts] = await pool.query('SELECT status FROM users WHERE id = ?', [userId]);
+  const from = accounts.length ? accounts[0].status : null;
+  const to = Account.transition(from, { type: 'setupCompleted' });
+  if (!to) return res.status(409).json({ error: ALREADY_SET_UP });
+
+  let result;
+  try {
+    // The status guard makes a second setup racing this one change nothing
+    [result] = await pool.query(
+      'UPDATE users SET username = ?, password_hash = ?, status = ? WHERE id = ? AND status = ?',
+      [username.toLowerCase(), await hashPassword(password), to, userId, from]
+    );
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') return usernameTaken();
+    throw err;
+  }
+  if (!result.affectedRows) return res.status(409).json({ error: ALREADY_SET_UP });
+
+  startSession(req, auth, err => {
+    if (err) {
+      logError(req, err);
+      return res.status(500).json({ error: 'Server error' });
+    }
+    res.json({ ok: true });
+  });
 });
 
 // Lets public pages check the session without a 401 showing up as a console error
@@ -430,76 +415,61 @@ router.post('/logout', (req, res) => {
 
 // Change the password of the signed-in account; other devices are signed out
 router.post('/password', async (req, res) => {
-  try {
-    const session = readSession(req.session);
-    const auth = Session.transition(session, { type: 'passwordChanged' });
-    if (!auth) return res.status(401).json({ error: 'Unauthorized' });
-    const { userId } = session;
+  const session = readSession(req.session);
+  const auth = Session.transition(session, { type: 'passwordChanged' });
+  if (!auth) return res.status(401).json({ error: 'Unauthorized' });
+  const { userId } = session;
 
-    const { currentPassword, newPassword } = req.body;
-    if (typeof currentPassword !== 'string' || !currentPassword || currentPassword.length > MAX_PASSWORD) {
-      return res.status(400).json({ error: 'Enter your current password' });
-    }
-    if (!isValidPassword(newPassword)) {
-      return res.status(400).json({ error: `New password must be ${MIN_PASSWORD}–${MAX_PASSWORD} characters` });
-    }
-    if (newPassword === currentPassword) {
-      return res.status(400).json({ error: 'New password must be different from the current one' });
-    }
-
-    const limit = { key: `password|${userId}`, max: MAX_FAILED_PER_ACCOUNT };
-    if (await isThrottled([limit])) return res.status(429).json({ error: TOO_MANY });
-
-    const [rows] = await pool.query('SELECT password_hash FROM users WHERE id = ?', [userId]);
-    if (!rows.length) return res.status(401).json({ error: 'Unauthorized' });
-    if (!(await verifyPassword(currentPassword, rows[0].password_hash))) {
-      await rateLimit.recordFailure(limit.key, LOGIN_WINDOW_MS);
-      return res.status(400).json({ error: 'Current password is incorrect' });
-    }
-
-    await rateLimit.clear(limit.key);
-    await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [await hashPassword(newPassword), userId]);
-    // Ends the account's other sessions; $.userId and $.pendingUserId catch ones saved before session.auth
-    await pool.query(
-      "DELETE FROM sessions WHERE session_id <> ? AND (JSON_EXTRACT(data, '$.auth.userId') = ? OR JSON_EXTRACT(data, '$.userId') = ? OR JSON_EXTRACT(data, '$.pendingUserId') = ?)",
-      [req.sessionID, userId, userId, userId]
-    );
-
-    startSession(req, auth, err => {
-      if (err) {
-        logError(req, err);
-        return res.status(500).json({ error: 'Server error' });
-      }
-      res.json({ ok: true });
-    });
-  } catch (err) {
-    logError(req, err);
-    res.status(500).json({ error: 'Server error' });
+  const { currentPassword, newPassword } = req.body;
+  if (typeof currentPassword !== 'string' || !currentPassword || currentPassword.length > MAX_PASSWORD) {
+    return res.status(400).json({ error: 'Enter your current password' });
   }
+  if (!isValidPassword(newPassword)) {
+    return res.status(400).json({ error: `New password must be ${MIN_PASSWORD}–${MAX_PASSWORD} characters` });
+  }
+  if (newPassword === currentPassword) {
+    return res.status(400).json({ error: 'New password must be different from the current one' });
+  }
+
+  const limit = { key: `password|${userId}`, max: MAX_FAILED_PER_ACCOUNT };
+  if (await isThrottled([limit])) return res.status(429).json({ error: TOO_MANY });
+
+  const [rows] = await pool.query('SELECT password_hash FROM users WHERE id = ?', [userId]);
+  if (!rows.length) return res.status(401).json({ error: 'Unauthorized' });
+  if (!(await verifyPassword(currentPassword, rows[0].password_hash))) {
+    await rateLimit.recordFailure(limit.key, LOGIN_WINDOW_MS);
+    return res.status(400).json({ error: 'Current password is incorrect' });
+  }
+
+  await rateLimit.clear(limit.key);
+  await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [await hashPassword(newPassword), userId]);
+  // Ends the account's other sessions; $.userId and $.pendingUserId catch ones saved before session.auth
+  await pool.query(
+    "DELETE FROM sessions WHERE session_id <> ? AND (JSON_EXTRACT(data, '$.auth.userId') = ? OR JSON_EXTRACT(data, '$.userId') = ? OR JSON_EXTRACT(data, '$.pendingUserId') = ?)",
+    [req.sessionID, userId, userId, userId]
+  );
+
+  startSession(req, auth, err => {
+    if (err) {
+      logError(req, err);
+      return res.status(500).json({ error: 'Server error' });
+    }
+    res.json({ ok: true });
+  });
 });
 
 router.get('/me', requireAuth, async (req, res) => {
-  try {
-    const [rows] = await pool.query('SELECT id, name, email, username FROM users WHERE id = ?', [req.userId]);
-    if (!rows.length) return res.status(404).json({ error: 'Not found' });
-    res.json({ ...rows[0], defaultScale: await getDefaultScaleId(req.userId) });
-  } catch (err) {
-    logError(req, err);
-    res.status(500).json({ error: 'Server error' });
-  }
+  const [rows] = await pool.query('SELECT id, name, email, username FROM users WHERE id = ?', [req.userId]);
+  if (!rows.length) return res.status(404).json({ error: 'Not found' });
+  res.json({ ...rows[0], defaultScale: await getDefaultScaleId(req.userId) });
 });
 
 // Save account preferences; today only the default grading system for new terms
 router.put('/preferences', requireAuth, async (req, res) => {
-  try {
-    const scale = await resolveScale(req.userId, req.body && req.body.defaultScale);
-    if (!scale) return res.status(400).json({ error: 'Unknown grading system' });
-    await pool.query('UPDATE users SET default_scale = ? WHERE id = ?', [scale.id, req.userId]);
-    res.json({ defaultScale: scale.id });
-  } catch (err) {
-    logError(req, err);
-    res.status(500).json({ error: 'Failed to save preferences' });
-  }
+  const scale = await resolveScale(req.userId, req.body && req.body.defaultScale);
+  if (!scale) return res.status(400).json({ error: 'Unknown grading system' });
+  await pool.query('UPDATE users SET default_scale = ? WHERE id = ?', [scale.id, req.userId]);
+  res.json({ defaultScale: scale.id });
 });
 
 module.exports = router;

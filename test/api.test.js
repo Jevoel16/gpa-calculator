@@ -114,6 +114,13 @@ test('bad input is rejected before touching the database', async () => {
   assert.equal(formBody.status, 400);
 });
 
+test('a route that fails reaches the central error handler and its { error } shape', async () => {
+  // The test database refuses connections, so the account lookup throws
+  const res = await post('/api/auth/login', { identifier: 'someone', password: 'password123' });
+  assert.equal(res.status, 500);
+  assert.deepEqual(await res.json(), { error: 'Server error' });
+});
+
 test('OAuth start redirects with a state and a short-lived session', async () => {
   const res = await get('/api/auth/github');
   assert.equal(res.status, 302);

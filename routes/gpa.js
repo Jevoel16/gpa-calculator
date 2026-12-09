@@ -1,6 +1,5 @@
 const express = require('express');
 const pool = require('../db/db');
-const logError = require('../lib/log-error');
 const { readPage, toPage } = require('../lib/page');
 const requireAuth = require('../middleware/auth');
 const scales = require('../public/grading-scales');
@@ -130,65 +129,55 @@ async function computeCumulative(userId, requestedScaleId, termIds, additionalSu
 
 // Save a new term with courses
 router.post('/save', requireAuth, async (req, res) => {
-  try {
-    const { termName } = req.body;
-    if (!isValidName(termName)) {
-      return res.status(400).json({ error: `Term name is required (max ${MAX_NAME_LENGTH} characters)` });
-    }
-    const scale = await scaleForRequest(req.userId, req.body.scaleId);
-    if (!scale) return res.status(400).json({ error: 'Unknown grading system' });
-    const courses = sanitizeCourses(req.body.courses, scale);
-    if (!courses) {
-      return res
-        .status(400)
-        .json({ error: `Each course needs a name, valid units and a grade on the ${scale.name} scale` });
-    }
-
-    const gpa = computeGpa(courses, scale);
-    const [result] = await pool.query(
-      'INSERT INTO gpa_records (user_id, term_name, courses_json, gpa, scale_id) VALUES (?, ?, ?, ?, ?)',
-      [req.userId, termName.trim(), JSON.stringify(courses), gpa, scale.id]
-    );
-
-    res.status(201).json({
-      id: result.insertId,
-      termName: termName.trim(),
-      scaleId: scale.id,
-      gpa,
-      courses,
-      createdAt: new Date().toISOString(),
-    });
-  } catch (err) {
-    logError(req, err);
-    res.status(500).json({ error: 'Failed to save term' });
+  const { termName } = req.body;
+  if (!isValidName(termName)) {
+    return res.status(400).json({ error: `Term name is required (max ${MAX_NAME_LENGTH} characters)` });
   }
+  const scale = await scaleForRequest(req.userId, req.body.scaleId);
+  if (!scale) return res.status(400).json({ error: 'Unknown grading system' });
+  const courses = sanitizeCourses(req.body.courses, scale);
+  if (!courses) {
+    return res
+      .status(400)
+      .json({ error: `Each course needs a name, valid units and a grade on the ${scale.name} scale` });
+  }
+
+  const gpa = computeGpa(courses, scale);
+  const [result] = await pool.query(
+    'INSERT INTO gpa_records (user_id, term_name, courses_json, gpa, scale_id) VALUES (?, ?, ?, ?, ?)',
+    [req.userId, termName.trim(), JSON.stringify(courses), gpa, scale.id]
+  );
+
+  res.status(201).json({
+    id: result.insertId,
+    termName: termName.trim(),
+    scaleId: scale.id,
+    gpa,
+    courses,
+    createdAt: new Date().toISOString(),
+  });
 });
 
 // Get all terms for a user
 router.get('/history', requireAuth, async (req, res) => {
-  try {
-    const page = readPage(req.query);
-    const [rows] = await pool.query(
-      'SELECT id, term_name AS termName, courses_json AS coursesJson, gpa, scale_id AS scaleId, created_at AS createdAt FROM gpa_records WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?',
-      [req.userId, page.limit + 1, page.offset]
-    );
+  const page = readPage(req.query);
+  const [rows] = await pool.query(
+    'SELECT id, term_name AS termName, courses_json AS coursesJson, gpa, scale_id AS scaleId, created_at AS createdAt FROM gpa_records WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?',
+    [req.userId, page.limit + 1, page.offset]
+  );
 
-    const { items, nextOffset } = toPage(rows, page);
-    res.json({
-      items: items.map(r => ({
-        id: r.id,
-        termName: r.termName,
-        scaleId: r.scaleId,
-        gpa: Number(r.gpa),
-        courses: parseCourses(r.coursesJson),
-        createdAt: r.createdAt,
-      })),
-      nextOffset,
-    });
-  } catch (err) {
-    logError(req, err);
-    res.status(500).json({ error: 'Failed to retrieve history' });
-  }
+  const { items, nextOffset } = toPage(rows, page);
+  res.json({
+    items: items.map(r => ({
+      id: r.id,
+      termName: r.termName,
+      scaleId: r.scaleId,
+      gpa: Number(r.gpa),
+      courses: parseCourses(r.coursesJson),
+      createdAt: r.createdAt,
+    })),
+    nextOffset,
+  });
 });
 
 // Calculate cumulative GPA from selected terms and additional subjects
@@ -201,43 +190,37 @@ router.post('/calculate-cumulative', requireAuth, async (req, res) => {
     res.json(result);
   } catch (err) {
     if (err instanceof CumulativeError) return res.status(400).json({ error: err.message });
-    logError(req, err);
-    res.status(500).json({ error: 'Failed to calculate cumulative GPA' });
+    throw err;
   }
 });
 
 // List saved cumulative GPA records
 router.get('/cgpa', requireAuth, async (req, res) => {
-  try {
-    const page = readPage(req.query);
-    const [rows] = await pool.query(
-      'SELECT id, record_name AS recordName, cgpa_data AS cgpaData, cgpa, scale_id AS scaleId, created_at AS createdAt FROM cgpa_records WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?',
-      [req.userId, page.limit + 1, page.offset]
-    );
-    const { items, nextOffset } = toPage(rows, page);
-    res.json({
-      items: items.map(r => {
-        let data = {};
-        try {
-          data = typeof r.cgpaData === 'string' ? JSON.parse(r.cgpaData) : r.cgpaData || {};
-        } catch {}
-        return {
-          id: r.id,
-          recordName: r.recordName,
-          scaleId: r.scaleId,
-          cumulativeGpa: Number(r.cgpa),
-          totalUnits: Number(data.totalUnits) || 0,
-          termCount: Array.isArray(data.termsIncluded) ? data.termsIncluded.length : 0,
-          subjectCount: Array.isArray(data.additionalSubjectsIncluded) ? data.additionalSubjectsIncluded.length : 0,
-          createdAt: r.createdAt,
-        };
-      }),
-      nextOffset,
-    });
-  } catch (err) {
-    logError(req, err);
-    res.status(500).json({ error: 'Failed to retrieve CGPA records' });
-  }
+  const page = readPage(req.query);
+  const [rows] = await pool.query(
+    'SELECT id, record_name AS recordName, cgpa_data AS cgpaData, cgpa, scale_id AS scaleId, created_at AS createdAt FROM cgpa_records WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?',
+    [req.userId, page.limit + 1, page.offset]
+  );
+  const { items, nextOffset } = toPage(rows, page);
+  res.json({
+    items: items.map(r => {
+      let data = {};
+      try {
+        data = typeof r.cgpaData === 'string' ? JSON.parse(r.cgpaData) : r.cgpaData || {};
+      } catch {}
+      return {
+        id: r.id,
+        recordName: r.recordName,
+        scaleId: r.scaleId,
+        cumulativeGpa: Number(r.cgpa),
+        totalUnits: Number(data.totalUnits) || 0,
+        termCount: Array.isArray(data.termsIncluded) ? data.termsIncluded.length : 0,
+        subjectCount: Array.isArray(data.additionalSubjectsIncluded) ? data.additionalSubjectsIncluded.length : 0,
+        createdAt: r.createdAt,
+      };
+    }),
+    nextOffset,
+  });
 });
 
 // Save a cumulative GPA record. The numbers are recomputed here rather than trusted from the client.
@@ -276,94 +259,78 @@ router.post('/save-cgpa', requireAuth, async (req, res) => {
     });
   } catch (err) {
     if (err instanceof CumulativeError) return res.status(400).json({ error: err.message });
-    logError(req, err);
-    res.status(500).json({ error: 'Failed to save CGPA record' });
+    throw err;
   }
 });
 
 // Delete a CGPA record
 router.delete('/cgpa/:id', requireAuth, async (req, res) => {
-  try {
-    const id = parseId(req.params.id);
-    if (!id) return res.status(404).json({ error: 'CGPA record not found' });
+  const id = parseId(req.params.id);
+  if (!id) return res.status(404).json({ error: 'CGPA record not found' });
 
-    const [result] = await pool.query('DELETE FROM cgpa_records WHERE id = ? AND user_id = ?', [id, req.userId]);
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ error: 'CGPA record not found' });
-    }
-
-    res.json({ success: true, message: 'CGPA record deleted' });
-  } catch (err) {
-    logError(req, err);
-    res.status(500).json({ error: 'Failed to delete CGPA record' });
+  const [result] = await pool.query('DELETE FROM cgpa_records WHERE id = ? AND user_id = ?', [id, req.userId]);
+  if (result.affectedRows === 0) {
+    return res.status(404).json({ error: 'CGPA record not found' });
   }
+
+  res.json({ success: true, message: 'CGPA record deleted' });
 });
 
 // Update an existing term with courses
 router.put('/:id', requireAuth, async (req, res) => {
-  try {
-    const id = parseId(req.params.id);
-    if (!id) return res.status(404).json({ error: 'Term not found' });
+  const id = parseId(req.params.id);
+  if (!id) return res.status(404).json({ error: 'Term not found' });
 
-    const { termName } = req.body;
-    if (!isValidName(termName)) {
-      return res.status(400).json({ error: `Term name is required (max ${MAX_NAME_LENGTH} characters)` });
-    }
-    const [existing] = await pool.query(
-      'SELECT scale_id AS scaleId, created_at AS createdAt FROM gpa_records WHERE id = ? AND user_id = ?',
-      [id, req.userId]
-    );
-    if (!existing.length) return res.status(404).json({ error: 'Term not found' });
-    // Older clients send no scale; an edit then keeps the term's own scale rather than the user's default
-    const { scaleId } = req.body;
-    const scale = await resolveScale(req.userId, scaleId == null || scaleId === '' ? existing[0].scaleId : scaleId);
-    if (!scale) return res.status(400).json({ error: 'Unknown grading system' });
-    const courses = sanitizeCourses(req.body.courses, scale);
-    if (!courses) {
-      return res
-        .status(400)
-        .json({ error: `Each course needs a name, valid units and a grade on the ${scale.name} scale` });
-    }
-
-    const gpa = computeGpa(courses, scale);
-    const [result] = await pool.query(
-      'UPDATE gpa_records SET term_name = ?, courses_json = ?, gpa = ?, scale_id = ? WHERE id = ? AND user_id = ?',
-      [termName.trim(), JSON.stringify(courses), gpa, scale.id, id, req.userId]
-    );
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ error: 'Term not found' });
-    }
-
-    res.json({
-      id,
-      termName: termName.trim(),
-      scaleId: scale.id,
-      gpa,
-      courses,
-      createdAt: existing[0].createdAt,
-    });
-  } catch (err) {
-    logError(req, err);
-    res.status(500).json({ error: 'Failed to update term' });
+  const { termName } = req.body;
+  if (!isValidName(termName)) {
+    return res.status(400).json({ error: `Term name is required (max ${MAX_NAME_LENGTH} characters)` });
   }
+  const [existing] = await pool.query(
+    'SELECT scale_id AS scaleId, created_at AS createdAt FROM gpa_records WHERE id = ? AND user_id = ?',
+    [id, req.userId]
+  );
+  if (!existing.length) return res.status(404).json({ error: 'Term not found' });
+  // Older clients send no scale; an edit then keeps the term's own scale rather than the user's default
+  const { scaleId } = req.body;
+  const scale = await resolveScale(req.userId, scaleId == null || scaleId === '' ? existing[0].scaleId : scaleId);
+  if (!scale) return res.status(400).json({ error: 'Unknown grading system' });
+  const courses = sanitizeCourses(req.body.courses, scale);
+  if (!courses) {
+    return res
+      .status(400)
+      .json({ error: `Each course needs a name, valid units and a grade on the ${scale.name} scale` });
+  }
+
+  const gpa = computeGpa(courses, scale);
+  const [result] = await pool.query(
+    'UPDATE gpa_records SET term_name = ?, courses_json = ?, gpa = ?, scale_id = ? WHERE id = ? AND user_id = ?',
+    [termName.trim(), JSON.stringify(courses), gpa, scale.id, id, req.userId]
+  );
+  if (result.affectedRows === 0) {
+    return res.status(404).json({ error: 'Term not found' });
+  }
+
+  res.json({
+    id,
+    termName: termName.trim(),
+    scaleId: scale.id,
+    gpa,
+    courses,
+    createdAt: existing[0].createdAt,
+  });
 });
 
 // Delete a term
 router.delete('/:id', requireAuth, async (req, res) => {
-  try {
-    const id = parseId(req.params.id);
-    if (!id) return res.status(404).json({ error: 'Term not found' });
+  const id = parseId(req.params.id);
+  if (!id) return res.status(404).json({ error: 'Term not found' });
 
-    const [result] = await pool.query('DELETE FROM gpa_records WHERE id = ? AND user_id = ?', [id, req.userId]);
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ error: 'Term not found' });
-    }
-
-    res.json({ success: true, message: 'Term deleted' });
-  } catch (err) {
-    logError(req, err);
-    res.status(500).json({ error: 'Failed to delete term' });
+  const [result] = await pool.query('DELETE FROM gpa_records WHERE id = ? AND user_id = ?', [id, req.userId]);
+  if (result.affectedRows === 0) {
+    return res.status(404).json({ error: 'Term not found' });
   }
+
+  res.json({ success: true, message: 'Term deleted' });
 });
 
 module.exports = router;
