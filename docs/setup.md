@@ -84,6 +84,9 @@ ALTER TABLE gpa_records ADD COLUMN scale_id VARCHAR(40) NOT NULL DEFAULT 'msu-ii
 ALTER TABLE cgpa_records ADD COLUMN scale_id VARCHAR(40) NOT NULL DEFAULT 'msu-iit' AFTER cgpa;
 ALTER TABLE gpa_records MODIFY COLUMN gpa DECIMAL(8,5) NOT NULL;
 ALTER TABLE cgpa_records MODIFY COLUMN cgpa DECIMAL(8,5) NOT NULL;
+-- Account status (accounts that finished setup become active)
+ALTER TABLE users ADD COLUMN status ENUM('pending_setup', 'active') NOT NULL DEFAULT 'pending_setup' AFTER password_hash;
+UPDATE users SET status = 'active' WHERE username IS NOT NULL AND password_hash IS NOT NULL;
 ```
 
 Existing terms and CGPA records keep the MSU-IIT scale they were made with.

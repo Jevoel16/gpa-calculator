@@ -10,7 +10,7 @@ Every `/api/gpa/*` endpoint requires a signed-in session. After a first OAuth si
 | `GET` | `/api/auth/github/callback` | GitHub OAuth callback |
 | `POST` | `/api/auth/login` | Sign in `{ identifier, password }` (username or email) |
 | `GET` | `/api/auth/setup` | Name and email of the account waiting for setup |
-| `POST` | `/api/auth/setup` | Finish setup `{ username, password }` |
+| `POST` | `/api/auth/setup` | Finish setup `{ username, password }`; `409` if the username is taken or the account is already set up |
 | `POST` | `/api/auth/password` | Change password `{ currentPassword, newPassword }`; signs out other sessions |
 | `GET` | `/api/auth/config` | Sign-in policy (`allowedDomains`, `allowExternal`) |
 | `GET` | `/api/auth/status` | `{ signedIn, pendingSetup }`, always `200` (used by public pages) |

@@ -8,6 +8,7 @@ const rateLimit = require('../lib/rate-limit');
 const APP_URL = require('../lib/app-url');
 const { resolveScale, getDefaultScaleId } = require('../lib/scales');
 const requireAuth = require('../middleware/auth');
+const Account = require('../lib/account-status');
 
 const router = express.Router();
 
@@ -116,10 +117,10 @@ async function beginOAuth(req, res, authUrl) {
   });
 }
 
-// After OAuth: accounts without a username and password must finish setup before they get a real session
+// After OAuth: accounts still waiting for setup must finish it before they get a real session
 async function logIn(req, res, userId) {
-  const [rows] = await pool.query('SELECT username, password_hash FROM users WHERE id = ?', [userId]);
-  const needsSetup = !rows.length || !rows[0].username || !rows[0].password_hash;
+  const [rows] = await pool.query('SELECT status FROM users WHERE id = ?', [userId]);
+  const needsSetup = !rows.length || rows[0].status !== Account.AccountStatus.ACTIVE;
   startSession(
     req,
     needsSetup ? { pendingUserId: userId } : { userId },
@@ -151,6 +152,7 @@ const MAX_FAILED_PER_IP = 50;
 const MAX_OAUTH_STARTS_PER_IP = 30;
 const MAX_TAKEN_PER_SETUP = 20;
 const TOO_MANY = 'Too many failed attempts. Please wait a few minutes and try again.';
+const ALREADY_SET_UP = 'This account is already set up. Sign in with its username and password.';
 
 // OAuth hand-offs and unfinished setups only need a short-lived session
 const OAUTH_SESSION_MS = 10 * 60 * 1000;
@@ -303,8 +305,9 @@ router.post('/login', async (req, res) => {
     if (await isThrottled(limits)) return res.status(429).json({ error: TOO_MANY });
 
     const column = identifier.includes('@') ? 'email' : 'username';
-    const [rows] = await pool.query(`SELECT id, password_hash FROM users WHERE ${column} = ?`, [identifier]);
-    const user = rows[0];
+    const [rows] = await pool.query(`SELECT id, password_hash, status FROM users WHERE ${column} = ?`, [identifier]);
+    // Only active accounts have a password to check
+    const user = rows[0] && rows[0].status === Account.AccountStatus.ACTIVE ? rows[0] : null;
 
     if (!user || !user.password_hash) {
       dummyHash = dummyHash || (await hashPassword('not-a-real-password'));
@@ -336,9 +339,12 @@ router.get('/setup', async (req, res) => {
     if (!(req.session && req.session.pendingUserId)) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
-    const [rows] = await pool.query('SELECT name, email FROM users WHERE id = ?', [req.session.pendingUserId]);
-    if (!rows.length) return res.status(401).json({ error: 'Unauthorized' });
-    res.json(rows[0]);
+    const [rows] = await pool.query('SELECT name, email, status FROM users WHERE id = ?', [req.session.pendingUserId]);
+    // An account already set up (say, in another tab) has nothing left to do here
+    if (!rows.length || rows[0].status !== Account.AccountStatus.PENDING_SETUP) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    res.json({ name: rows[0].name, email: rows[0].email });
   } catch (err) {
     logError(req, err);
     res.status(500).json({ error: 'Server error' });
@@ -372,16 +378,23 @@ router.post('/setup', async (req, res) => {
     const [taken] = await pool.query('SELECT id FROM users WHERE username = ? AND id <> ?', [username, userId]);
     if (taken.length) return usernameTaken();
 
+    const [accounts] = await pool.query('SELECT status FROM users WHERE id = ?', [userId]);
+    const from = accounts.length ? accounts[0].status : null;
+    const to = Account.transition(from, { type: 'setupCompleted' });
+    if (!to) return res.status(409).json({ error: ALREADY_SET_UP });
+
+    let result;
     try {
-      await pool.query('UPDATE users SET username = ?, password_hash = ? WHERE id = ?', [
-        username.toLowerCase(),
-        await hashPassword(password),
-        userId,
-      ]);
+      // The status guard makes a second setup racing this one change nothing
+      [result] = await pool.query(
+        'UPDATE users SET username = ?, password_hash = ?, status = ? WHERE id = ? AND status = ?',
+        [username.toLowerCase(), await hashPassword(password), to, userId, from]
+      );
     } catch (err) {
       if (err.code === 'ER_DUP_ENTRY') return usernameTaken();
       throw err;
     }
+    if (!result.affectedRows) return res.status(409).json({ error: ALREADY_SET_UP });
 
     startSession(req, { userId }, err => {
       if (err) {

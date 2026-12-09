@@ -80,3 +80,25 @@ What must stay true:
 - Lists start in `loading`, because the page opens with the skeleton already in the HTML.
 - `loadList()` never throws. A failed reload after a save shows in the list, so the save's own success message still stands.
 - Changing the Cumulative grading system while terms are loading or failed keeps the skeleton or the error instead of claiming there are no saved terms.
+
+## Account lifecycle
+
+Owner: [`lib/account-status.js`](../lib/account-status.js), stored in `users.status` (`ENUM('pending_setup', 'active')`), used by `routes/auth.js`. Tests: `test/account-status.test.js`, `test/account-setup.test.js`.
+
+An account made by a first Google or GitHub sign-in has no username or password yet. It can't sign in with a password or open the dashboard until setup is finished.
+
+| State | Means |
+| --- | --- |
+| `pending_setup` | Created by OAuth; the next OAuth sign-in leads to `/setup` |
+| `active` | Has a username and password; OAuth and password sign-in open the dashboard |
+
+| From | Event | To |
+| --- | --- | --- |
+| `pending_setup` | `setupCompleted` (`POST /api/auth/setup`) | `active` |
+| `active` | `setupCompleted` | rejected, `409` |
+
+What must stay true:
+
+- New rows start as `pending_setup` (the column default).
+- The setup update runs `WHERE id = ? AND status = ?`, so two tabs finishing setup at once can't both change the account; the loser gets `409`.
+- An `active` account always has a username and password hash. `npm run db:setup` backfills the column from those two when it adds it.

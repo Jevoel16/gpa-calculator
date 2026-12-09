@@ -14,9 +14,10 @@ async function columnInfo(table, column) {
 }
 
 async function ensureColumn(table, column, definition) {
-  if (await columnInfo(table, column)) return;
+  if (await columnInfo(table, column)) return false;
   await pool.query(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
   console.log(`OK   ALTER TABLE ${table} ADD COLUMN ${column}`);
+  return true;
 }
 
 async function ensureDecimal(table, column, precision, scale) {
@@ -43,6 +44,12 @@ async function main() {
   // Add later columns to old tables; TiDB can't add a column and its unique index in one ALTER
   await ensureColumn('users', 'username', 'VARCHAR(30) NULL AFTER email');
   await ensureColumn('users', 'default_scale', "VARCHAR(40) NOT NULL DEFAULT 'msu-iit' AFTER password_hash");
+  const statusDefinition = "ENUM('pending_setup', 'active') NOT NULL DEFAULT 'pending_setup' AFTER password_hash";
+  if (await ensureColumn('users', 'status', statusDefinition)) {
+    // Accounts that already finished setup have both; everyone else still has to
+    await pool.query("UPDATE users SET status = 'active' WHERE username IS NOT NULL AND password_hash IS NOT NULL");
+    console.log('OK   UPDATE users SET status = active for finished setups');
+  }
   await ensureColumn('gpa_records', 'scale_id', "VARCHAR(40) NOT NULL DEFAULT 'msu-iit' AFTER gpa");
   await ensureColumn('cgpa_records', 'scale_id', "VARCHAR(40) NOT NULL DEFAULT 'msu-iit' AFTER cgpa");
   // Percentage scales need GPAs up to 100.00000, which DECIMAL(6,5) can't hold

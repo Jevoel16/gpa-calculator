@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS users (
   google_sub VARCHAR(64) NULL UNIQUE,
   github_id BIGINT UNSIGNED NULL UNIQUE,
   password_hash VARCHAR(191) NULL,
+  -- Lifecycle in lib/account-status.js: active once a username and password are chosen
+  status ENUM('pending_setup', 'active') NOT NULL DEFAULT 'pending_setup',
   -- Grading system preselected for new terms (an id from public/grading-scales.js)
   default_scale VARCHAR(40) NOT NULL DEFAULT 'msu-iit',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
