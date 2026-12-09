@@ -44,7 +44,7 @@ gpa-calculator/
 │   └── import-terms.js    # Copies terms from an old mysqldump (npm run db:import)
 ├── test/                  # Automated tests (npm test), no database needed
 ├── server.js              # Express app, security headers, robots.txt and sitemap.xml
-├── LICENSE                # Sprucetrap Source-Available License 1.0
+├── LICENSE                # Sprucetrap Source-Available License 1.1
 ├── vercel.json            # Clean URLs and security headers on Vercel
 └── .env.example           # Environment template
 ```
