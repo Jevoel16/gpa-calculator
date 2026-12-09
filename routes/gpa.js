@@ -309,17 +309,14 @@ router.put('/:id', requireAuth, async (req, res) => {
     if (!isValidName(termName)) {
       return res.status(400).json({ error: `Term name is required (max ${MAX_NAME_LENGTH} characters)` });
     }
+    const [existing] = await pool.query(
+      'SELECT scale_id AS scaleId, created_at AS createdAt FROM gpa_records WHERE id = ? AND user_id = ?',
+      [id, req.userId]
+    );
+    if (!existing.length) return res.status(404).json({ error: 'Term not found' });
     // Older clients send no scale; an edit then keeps the term's own scale rather than the user's default
-    let scaleId = req.body.scaleId;
-    if (scaleId == null || scaleId === '') {
-      const [existing] = await pool.query('SELECT scale_id AS scaleId FROM gpa_records WHERE id = ? AND user_id = ?', [
-        id,
-        req.userId,
-      ]);
-      if (!existing.length) return res.status(404).json({ error: 'Term not found' });
-      scaleId = existing[0].scaleId;
-    }
-    const scale = await resolveScale(req.userId, scaleId);
+    const { scaleId } = req.body;
+    const scale = await resolveScale(req.userId, scaleId == null || scaleId === '' ? existing[0].scaleId : scaleId);
     if (!scale) return res.status(400).json({ error: 'Unknown grading system' });
     const courses = sanitizeCourses(req.body.courses, scale);
     if (!courses) {
@@ -343,7 +340,7 @@ router.put('/:id', requireAuth, async (req, res) => {
       scaleId: scale.id,
       gpa,
       courses,
-      createdAt: new Date().toISOString(),
+      createdAt: existing[0].createdAt,
     });
   } catch (err) {
     logError(req, err);

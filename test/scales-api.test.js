@@ -89,6 +89,14 @@ test("editing without a scale keeps the term's own scale", async () => {
   assert.ok(!queries.some(q => q.sql.includes('default_scale')), 'the account default is not consulted');
 });
 
+test('an edited term keeps its original createdAt', async () => {
+  const createdAt = '2025-06-01T08:00:00.000Z';
+  db = sql => (sql.startsWith('SELECT scale_id') ? [[{ scaleId: 'msu-iit', createdAt }]] : [{ affectedRows: 1 }]);
+  const res = await send('PUT', '/api/gpa/5', { termName: 'Sem 1', scaleId: 'msu-iit', courses: [course] });
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).createdAt, createdAt);
+});
+
 test('a cumulative GPA refuses terms from different grading systems', async () => {
   db = () => [
     [
