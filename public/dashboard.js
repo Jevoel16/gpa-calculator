@@ -4,11 +4,12 @@ let defaultScaleId = Scales.DEFAULT_SCALE_ID; // the account's choice, set by lo
 let termScale = Scales.getScale(defaultScaleId); // scale of the term in the New Term form
 let cumulativeScaleId = null; // scale picked in the Cumulative view; null until history loads
 const MYIIT_SCALE_ID = 'msu-iit';
-let allHistory = [];
 let additionalSubjects = [];
 const TermForm = window.TermFormState;
 const FormMode = TermForm.Status;
 let termForm = TermForm.initial; // changed only by dispatchTermForm()
+const Lists = window.ListState;
+const ListStatus = Lists.Status;
 const Calc = Cumulative.Status;
 let cumulative = Cumulative.initial; // changed only by dispatchCumulative()
 let cumulativeDone = Promise.resolve(); // settles when the latest calculation does
@@ -414,7 +415,7 @@ async function saveTerm() {
       : await api('/api/gpa/save', { method: 'POST', body });
     toast(`${editing ? 'Updated' : 'Saved'} “${saved.termName}” · GPA ${formatGpa(saved.gpa)}`);
     if (termForm === mode) resetTermForm();
-    await loadHistory();
+    await loadList('terms');
   } catch (e) {
     toast(e.message, 'error');
   } finally {
@@ -488,15 +489,11 @@ function markMissingUnits(rows) {
   return missing;
 }
 
-async function loadHistory() {
-  allHistory = await apiList('/api/gpa/history');
-  renderHistory();
-  updateCumulativeTermsList();
-}
-
 function renderHistory() {
   const container = $('historyList');
-  if (!allHistory.length) {
+  const history = listRows(container, 'terms');
+  if (!history) return;
+  if (!history.length) {
     container.innerHTML = `
       <div class="card empty-state">
         <div class="transcript-sheet" aria-hidden="true"><span>Course</span><span>Units</span><span>Grade</span></div>
@@ -505,15 +502,14 @@ function renderHistory() {
         <button class="btn" type="button" id="emptyNewTerm">Create a term</button>
       </div>`;
     $('emptyNewTerm').addEventListener('click', () => goTo('term'));
-    container.removeAttribute('aria-busy');
     return;
   }
 
   const grid = document.createElement('div');
   grid.className = 'history-grid';
   // The scale is only worth a chip when the history mixes grading systems
-  const mixed = new Set(allHistory.map(r => scaleOf(r).id)).size > 1;
-  for (const r of allHistory) {
+  const mixed = new Set(history.map(r => scaleOf(r).id)).size > 1;
+  for (const r of history) {
     const scale = scaleOf(r);
     const units = r.courses.reduce((sum, c) => sum + (Number(c.units ?? c.credits) || 0), 0);
     const card = document.createElement('article');
@@ -552,14 +548,13 @@ function renderHistory() {
   }
   container.innerHTML = '';
   container.appendChild(grid);
-  container.removeAttribute('aria-busy');
 }
 
 async function deleteRecord(id) {
   try {
     await api(`/api/gpa/${id}`, { method: 'DELETE' });
     if (TermForm.isEditing(termForm, id)) resetTermForm();
-    await loadHistory();
+    await loadList('terms');
     toast('Record deleted');
   } catch (err) {
     toast('Failed to delete record: ' + err.message, 'error');
@@ -587,21 +582,22 @@ function setCumulativeScale(id) {
 
 function updateCumulativeTermsList() {
   const list = $('termsCheckList');
+  const history = listRows(list, 'terms');
+  if (!history) return;
   list.innerHTML = '';
-  list.removeAttribute('aria-busy');
-  if (!allHistory.length) {
+  if (!history.length) {
     list.innerHTML = '<p class="note">No saved terms yet. Create and save a term first.</p>';
     updateCumulativeGpa();
     return;
   }
   // First load: use the account default when it has terms, otherwise the newest term's scale
   if (!cumulativeScaleId) {
-    const usesDefault = allHistory.some(r => scaleOf(r).id === defaultScaleId);
-    setCumulativeScale(usesDefault ? defaultScaleId : scaleOf(allHistory[0]).id);
+    const usesDefault = history.some(r => scaleOf(r).id === defaultScaleId);
+    setCumulativeScale(usesDefault ? defaultScaleId : scaleOf(history[0]).id);
     return;
   }
   const scale = cumulativeScale();
-  const terms = allHistory.filter(r => scaleOf(r).id === scale.id);
+  const terms = history.filter(r => scaleOf(r).id === scale.id);
   if (!terms.length) {
     list.innerHTML = `<p class="note">No saved terms on ${escapeHtml(scale.name)}. Pick another grading system or add subjects.</p>`;
   }
@@ -743,10 +739,10 @@ function calculateCumulativeGpaServer(termIds, subjects) {
   );
 }
 
-async function loadCgpaRecords() {
-  const records = await apiList('/api/gpa/cgpa');
+function renderCgpaRecords() {
   const container = $('cgpaRecordsList');
-  container.removeAttribute('aria-busy');
+  const records = listRows(container, 'cgpa');
+  if (!records) return;
   $('cgpaTab').textContent = records.length ? `Saved CGPA (${records.length})` : 'Saved CGPA';
   if (!records.length) {
     container.innerHTML = '<p class="note">No saved CGPA records yet.</p>';
@@ -780,7 +776,7 @@ async function loadCgpaRecords() {
       try {
         await api(`/api/gpa/cgpa/${record.id}`, { method: 'DELETE' });
         toast('CGPA record deleted');
-        await loadCgpaRecords();
+        await loadList('cgpa');
       } catch (err) {
         toast('Failed to delete record: ' + err.message, 'error');
       }
@@ -807,7 +803,7 @@ async function saveCgpa() {
     });
     toast(`Saved “${saved.recordName}” · CGPA ${formatGpa(saved.cumulativeGpa, scaleOf(saved))}`);
     $('cgpaRecordName').value = '';
-    await loadCgpaRecords();
+    await loadList('cgpa');
   } catch (e) {
     toast('Error: ' + e.message, 'error');
   } finally {
@@ -926,20 +922,72 @@ function showLoadError(container, title, message, retry) {
   container.querySelector('button').addEventListener('click', retry);
 }
 
-// Shows the skeleton again, then reloads; on failure each container gets its own error and retry
-async function loadInto(ids, load, title) {
-  for (const id of ids) {
-    $(id).innerHTML = loadingMarkup[id];
-    $(id).setAttribute('aria-busy', 'true');
+const lists = {
+  terms: {
+    state: Lists.initial,
+    path: '/api/gpa/history',
+    title: "Couldn't load your saved terms",
+    render: () => {
+      renderHistory();
+      updateCumulativeTermsList();
+    },
+  },
+  cgpa: {
+    state: Lists.initial,
+    path: '/api/gpa/cgpa',
+    title: "Couldn't load your saved CGPA records",
+    render: () => renderCgpaRecords(),
+  },
+};
+let listRequestId = 0;
+
+function dispatchList(name, event) {
+  const list = lists[name];
+  const next = Lists.transition(list.state, event);
+  if (next === list.state) return;
+  list.state = next;
+  // A reload leaves the rows on screen until the new ones arrive
+  if (event.type === 'started' && Lists.shownItems(next)) return;
+  list.render();
+}
+
+// Draws the skeleton or the error for a list; returns the rows to draw, or null when there are none
+function listRows(container, name) {
+  const { state, title } = lists[name];
+  const rows = Lists.shownItems(state);
+  switch (state.status) {
+    case ListStatus.LOADING:
+      if (rows) break;
+      container.innerHTML = loadingMarkup[container.id];
+      container.setAttribute('aria-busy', 'true');
+      return null;
+    case ListStatus.LOADED:
+      break;
+    case ListStatus.FAILED:
+      showLoadError(container, title, state.message, () => loadList(name));
+      return null;
+    default:
+      throw new Error(`Unknown list status: ${state.status}`);
   }
+  container.removeAttribute('aria-busy');
+  return rows;
+}
+
+// Never throws: a failure shows in the list itself, with its own retry
+async function loadList(name) {
+  const requestId = ++listRequestId;
+  dispatchList(name, { type: 'started', requestId });
+  let items;
   try {
-    await load();
+    items = await apiList(lists[name].path);
   } catch (err) {
     if (err.message === 'Signed out') return;
     // fetch() rejects with a TypeError when the network is down
     const message = err instanceof TypeError ? 'Check your connection and try again.' : err.message;
-    for (const id of ids) showLoadError($(id), title, message, () => loadInto(ids, load, title));
+    dispatchList(name, { type: 'failed', requestId, message });
+    return;
   }
+  dispatchList(name, { type: 'loaded', requestId, items });
 }
 
 async function initializePage() {
@@ -951,10 +999,7 @@ async function initializePage() {
   try {
     await loadMe();
   } catch {}
-  await Promise.all([
-    loadInto(['historyList', 'termsCheckList'], loadHistory, "Couldn't load your saved terms"),
-    loadInto(['cgpaRecordsList'], loadCgpaRecords, "Couldn't load your saved CGPA records"),
-  ]);
+  await Promise.all([loadList('terms'), loadList('cgpa')]);
 }
 
 document.addEventListener('DOMContentLoaded', () => {

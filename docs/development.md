@@ -29,6 +29,7 @@ gpa-calculator/
 │   ├── myiit-paste.js     # Parses grades copied from MyIIT (also used by the tests)
 │   ├── cumulative-state.js # State machine for the Cumulative view's calculation
 │   ├── term-form-state.js # State machine for the New Term form's mode (new, copy, editing)
+│   ├── list-state.js      # State machine for loading the saved terms and saved CGPA lists
 │   ├── darkmode.js        # Theme handling (follows the system until you choose)
 │   ├── fonts/             # Self-hosted Inter variable font and its OFL license
 │   ├── icons/             # App icons (192, 512, maskable, Apple touch icon)
@@ -67,6 +68,7 @@ The tests use Node's built-in test runner and need **no database** (they point a
 | `test/myiit-paste.test.js` | Parsing MyIIT copies: term name, courses, grade normalising, spaced copies, ignoring ordinary text |
 | `test/cumulative-state.test.js` | The cumulative calculation machine: every allowed transition, stale and out-of-place answers ignored, when a CGPA can be saved |
 | `test/term-form-state.test.js` | The New Term form mode: every allowed transition, pastes that keep the mode, matching the edited record |
+| `test/list-state.test.js` | Loading a saved list: every allowed transition, reloads keeping the rows, stale answers ignored |
 | `test/password.test.js` | scrypt hashing, salts, verification, rejecting non-scrypt values |
 | `test/rate-limit.test.js` | Failure counting, windows, clearing, memory fallback |
 | `test/api.test.js` | 401 on private routes, `no-store`, security headers, cross-origin block, bad JSON / missing / too-large bodies, OAuth `state` and short session, robots/sitemap, redirects, 404s, static assets |

@@ -54,3 +54,29 @@ What must stay true:
 
 - `saveTerm()` reads the mode once, at the click. If another term is opened while the request runs, the form keeps that term instead of being cleared.
 - Deleting the term being edited clears the form (`isEditing()`).
+
+## Saved lists
+
+Owner: [`public/list-state.js`](../public/list-state.js), used by `public/dashboard.js` through `loadList()` and `dispatchList()`. Tests: `test/list-state.test.js`.
+
+One machine per list: `terms` (drawn in History and in the Cumulative term picker) and `cgpa` (the Saved CGPA tab). `listRows()` draws the skeleton or the error and hands the rows to the list's own renderer.
+
+| State | Data | Screen |
+| --- | --- | --- |
+| `loading` | `requestId`, `previous` (rows on screen or `null`) | the rows from before, or the skeleton (`aria-busy`) if there are none |
+| `loaded` | `items` | the rows, or the list's empty state |
+| `failed` | `message` | the error with **Try again** |
+
+| From | Event | To |
+| --- | --- | --- |
+| any | `started` | `loading` (keeps the rows on screen) |
+| `loading` | `loaded` with the current `requestId` | `loaded` |
+| `loading` | `failed` with the current `requestId` | `failed` |
+| any | `loaded` / `failed` for an older or missing request | unchanged |
+| any | unknown event | unchanged |
+
+What must stay true:
+
+- Lists start in `loading`, because the page opens with the skeleton already in the HTML.
+- `loadList()` never throws. A failed reload after a save shows in the list, so the save's own success message still stands.
+- Changing the Cumulative grading system while terms are loading or failed keeps the skeleton or the error instead of claiming there are no saved terms.
