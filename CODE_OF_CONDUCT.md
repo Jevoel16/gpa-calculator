@@ -25,10 +25,7 @@ Everywhere GPA Calculator is discussed or worked on: issues, pull requests, disc
 
 ## Reporting a problem
 
-Report it privately, in either of these ways:
-
-- Email me at [sprucetrap16@gmail.com](mailto:sprucetrap16@gmail.com) with the subject "Code of conduct: GPA Calculator".
-- Use the private [Report a vulnerability](https://github.com/Jevoel16/gpa-calculator/security/advisories/new) form on this repository's Security tab, starting the title with "Code of conduct:".
+Report it privately by email to [sprucetrap16@gmail.com](mailto:sprucetrap16@gmail.com), with the subject "Code of conduct: GPA Calculator". Only I read that inbox.
 
 Include links or screenshots of what happened and who was involved. I'll reply within 7 days. Your report stays private, and I won't share your name without your permission.
 
