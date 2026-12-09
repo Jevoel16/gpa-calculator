@@ -347,6 +347,11 @@ input[aria-invalid='true'] {
 
 .site-footer {
   flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0 20px;
   padding: 0 24px;
   border-top: 1px solid var(--border);
   font-size: 13px;
@@ -368,7 +373,6 @@ input[aria-invalid='true'] {
   flex-wrap: wrap;
   justify-content: center;
   gap: 0 20px;
-  font-size: 15px;
 }
 .site-footer nav a {
   text-decoration: none;
