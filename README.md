@@ -158,7 +158,7 @@ test/         Automated tests (no database needed)
 server.js     Express app and security headers
 ```
 
-The full tree, tests and manual checks are in [docs/development.md](docs/development.md). Security and SEO notes are in [docs/security.md](docs/security.md) and [docs/seo.md](docs/seo.md).
+The full tree, tests and manual checks are in [docs/development.md](docs/development.md), and the app's state machines in [docs/state-machines.md](docs/state-machines.md). Security and SEO notes are in [docs/security.md](docs/security.md) and [docs/seo.md](docs/seo.md).
 
 </details>
 
