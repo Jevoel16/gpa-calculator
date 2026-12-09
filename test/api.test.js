@@ -204,6 +204,23 @@ test('every page loads Vercel Web Analytics from the same origin', () => {
   }
 });
 
+test('the landing page keeps one h1, the sign-in form and sized, described images', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'login.html'), 'utf8');
+  assert.equal(html.match(/<h1[\s>]/g).length, 1);
+  for (const id of ['loginForm', 'identifier', 'password', 'loginBtn', 'msg', 'policy']) {
+    assert.match(html, new RegExp(`id="${id}"`), id);
+  }
+  const images = html.match(/<img[^>]*>/g);
+  assert.ok(images.length >= 3);
+  for (const img of images) {
+    assert.match(img, /\salt="[^"]+"/, img);
+    assert.match(img, /\swidth="\d+"/, img);
+    assert.match(img, /\sheight="\d+"/, img);
+  }
+});
+
 test('every page links the accessibility statement from the footer', () => {
   const fs = require('node:fs');
   const path = require('node:path');

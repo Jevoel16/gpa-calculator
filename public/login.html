@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Sign in • GPA Calculator</title>
+    <title>GPA Calculator • Term and cumulative GPA on the MSU-IIT scale</title>
     <meta
       name="description"
-      content="Compute your term GPA and cumulative GPA, and keep a private history of your grades. Sign in with a username and password, Google or GitHub."
+      content="Compute your term GPA and cumulative GPA on the MSU-IIT scale, other Philippine scales or US letter grades, and keep a private history of your grades. Free, with Google or GitHub sign-in."
     />
     <meta name="theme-color" content="#4f46e5" />
     <meta property="og:site_name" content="GPA Calculator" />
@@ -49,13 +49,9 @@
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <main class="auth-page" id="main" tabindex="-1">
-      <section class="auth-panel">
-        <div class="topbar">
-          <div class="theme-picker" role="group" aria-label="Theme" data-theme-picker></div>
-        </div>
-
-        <div class="auth-card">
+    <main class="landing" id="main" tabindex="-1">
+      <div class="notfound-top landing-top">
+        <a class="brand" href="/">
           <span class="brand-mark">
             <svg viewBox="11 8 48 48" fill="currentColor" aria-hidden="true">
               <rect x="14" y="38" width="9" height="12" rx="3" opacity=".55" />
@@ -71,7 +67,31 @@
               <circle cx="56" cy="22.5" r="1.6" />
             </svg>
           </span>
-          <h1>Sign in to GPA Calculator</h1>
+          GPA Calculator
+        </a>
+        <div class="theme-picker" role="group" aria-label="Theme" data-theme-picker></div>
+      </div>
+
+      <div class="landing-hero">
+        <div class="landing-intro">
+          <h1>Your GPA, term by term, on the MSU-IIT scale</h1>
+          <p class="landing-lead">
+            Type in your courses, units and final grades and the GPA works itself out as you go. Save each term, combine
+            them into a cumulative GPA, and come back to your history any time. Other Philippine scales and US letter
+            grades work too.
+          </p>
+          <img
+            class="landing-shot"
+            src="/images/new-term.png"
+            width="1440"
+            height="900"
+            fetchpriority="high"
+            alt="The New Term screen: five courses with units and grades, and a term GPA of 1.35000, Excellent standing"
+          />
+        </div>
+
+        <section class="auth-card" aria-labelledby="signInTitle">
+          <h2 id="signInTitle">Sign in</h2>
 
           <div class="oauth-row">
             <a class="google-btn" href="/api/auth/google">
@@ -140,6 +160,134 @@
 
           <p class="auth-hint">New here? Continue with Google or GitHub to create your account.</p>
           <p id="policy" class="auth-hint"></p>
+          <p class="auth-hint">
+            Your data is only used to sign you in and keep your grades. <a href="/privacy">What's stored</a>
+          </p>
+        </section>
+      </div>
+
+      <section class="landing-section" aria-labelledby="howTitle">
+        <h2 id="howTitle">How to use it</h2>
+        <ol class="landing-steps">
+          <li>
+            <div>
+              <h3>Create your account</h3>
+              <p>
+                Continue with Google or GitHub. The first time, choose a username and password so you can also sign in
+                without them. Grades use the MSU-IIT scale unless you pick another one in Settings.
+              </p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Add a term</h3>
+              <p>
+                Open New Term, name it, and add each course with its units and final grade. The term GPA and your
+                standing update with every grade. On MyIIT, copy your grades and paste them into the term name to fill
+                every course at once. Save the record when you're done.
+              </p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Get your cumulative GPA</h3>
+              <p>
+                Open Cumulative and tick the saved terms to include. Add extra subjects if a term isn't saved, then name
+                the result and save it. Only terms on the same grading system can be combined.
+              </p>
+            </div>
+            <img
+              class="landing-shot"
+              src="/images/cumulative.png"
+              width="1440"
+              height="900"
+              loading="lazy"
+              decoding="async"
+              alt="Cumulative screen showing total units, grade points and the cumulative GPA, with a saved term ticked"
+            />
+          </li>
+          <li>
+            <div>
+              <h3>Look back and fix mistakes</h3>
+              <p>
+                History lists every saved term with its GPA and standing. Edit a term when a grade changes, copy it to
+                start the next one, or delete it. Settings holds your default grading system and your password.
+              </p>
+            </div>
+            <img
+              class="landing-shot"
+              src="/images/history.png"
+              width="1440"
+              height="900"
+              loading="lazy"
+              decoding="async"
+              alt="History screen with four saved terms, each showing its GPA, standing, courses and units"
+            />
+          </li>
+        </ol>
+      </section>
+
+      <section class="landing-section" aria-labelledby="scalesTitle">
+        <h2 id="scalesTitle">Grading systems</h2>
+        <div class="landing-scales">
+          <div>
+            <h3>MSU-IIT</h3>
+            <table class="landing-bands">
+              <caption class="sr-only">
+                MSU-IIT grades and what they mean
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Grade</th>
+                  <th scope="col">Meaning</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="tone-success">1.00</td>
+                  <td>Excellent</td>
+                </tr>
+                <tr>
+                  <td class="tone-success">1.25 – 1.50</td>
+                  <td>Very good</td>
+                </tr>
+                <tr>
+                  <td class="tone-primary">1.75 – 2.00</td>
+                  <td>Good</td>
+                </tr>
+                <tr>
+                  <td class="tone-primary">2.25 – 2.50</td>
+                  <td>Satisfactory</td>
+                </tr>
+                <tr>
+                  <td class="tone-warning">2.75 – 3.00</td>
+                  <td>Passing</td>
+                </tr>
+                <tr>
+                  <td class="tone-danger">5.00</td>
+                  <td>Failed</td>
+                </tr>
+                <tr>
+                  <td>P</td>
+                  <td>Passed, units credited but not in the GPA</td>
+                </tr>
+                <tr>
+                  <td>INC, DROP</td>
+                  <td>Not counted</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <h3>Also supported</h3>
+            <ul class="landing-list">
+              <li>PH 1.00–5.00, with 4.00 as a conditional grade</li>
+              <li>PH percentage, 75 to pass</li>
+              <li>PH 4.0, from 0.0 to 4.0</li>
+              <li>US letter grades, A to F on a 4.0 scale</li>
+            </ul>
+            <p class="muted">Set a default in Settings and change it per term when a class uses another scale.</p>
+          </div>
         </div>
       </section>
     </main>

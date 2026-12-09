@@ -523,6 +523,197 @@ input[aria-invalid='true'] {
   display: none;
 }
 
+.landing {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 32px 72px;
+}
+.landing-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 56px;
+  align-items: start;
+  padding-top: 48px;
+}
+.landing-intro h1 {
+  max-width: 16ch;
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3rem);
+  line-height: 1.1;
+}
+.landing-lead {
+  max-width: 56ch;
+  margin: 16px 0 32px;
+  font-size: 17px;
+  color: var(--text-muted);
+}
+.landing-shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1440 / 900;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 12px 32px -8px rgba(30, 27, 75, 0.16);
+}
+.landing .auth-card {
+  position: sticky;
+  top: 24px;
+  max-width: none;
+  margin: 0;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.landing .auth-card h2 {
+  margin-bottom: 24px;
+  font-size: 22px;
+  text-align: center;
+}
+.auth-hint a {
+  color: var(--text);
+}
+.landing-section {
+  padding-top: 80px;
+}
+.landing-section > h2 {
+  margin-bottom: 32px;
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem);
+}
+.landing-section h3 {
+  font-size: 17px;
+}
+.landing-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.landing-steps li {
+  counter-increment: step;
+}
+.landing-steps li:has(img) {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 40px;
+  align-items: center;
+}
+.landing-steps li:has(img):nth-child(even) img {
+  order: -1;
+}
+.landing-steps h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.landing-steps h3::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.landing-steps p {
+  max-width: 60ch;
+  margin-top: 10px;
+  color: var(--text-muted);
+}
+.landing-scales {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 40px 56px;
+}
+.landing-bands {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.landing-bands th {
+  padding: 0 12px 8px 0;
+  border-bottom: 1px solid var(--border-strong);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: left;
+}
+.landing-bands td {
+  padding: 9px 12px 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+.landing-bands td:first-child {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.landing-list {
+  margin: 12px 0 16px;
+  padding-left: 20px;
+}
+.landing-list li + li {
+  margin-top: 6px;
+}
+@media (max-width: 900px) {
+  .landing-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    padding-top: 32px;
+  }
+  /* Lets the sign-in card sit between the intro text and the screenshot on narrow screens */
+  .landing-intro {
+    display: contents;
+  }
+  .landing-lead {
+    margin: -16px 0 0;
+  }
+  .landing .auth-card {
+    order: 1;
+    position: static;
+    width: 100%;
+    max-width: 440px;
+  }
+  .landing-hero .landing-shot {
+    order: 2;
+  }
+  .landing-steps,
+  .landing-steps li:has(img) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .landing-steps {
+    gap: 40px;
+  }
+  .landing-steps li:has(img):nth-child(even) img {
+    order: 0;
+  }
+  .landing-section {
+    padding-top: 56px;
+  }
+}
+@media (max-width: 600px) {
+  .landing {
+    padding: 16px 16px 56px;
+  }
+  .landing .auth-card {
+    padding: 20px;
+  }
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
@@ -1881,7 +2072,9 @@ input[aria-invalid='true'] {
   .transcript-sheet,
   .editing-banner,
   .toast,
-  .dialog {
+  .dialog,
+  .landing-shot,
+  .landing .auth-card {
     corner-shape: squircle;
   }
 }
