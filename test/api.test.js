@@ -143,6 +143,16 @@ test('robots.txt and sitemap.xml point at the app URL', async () => {
   assert.match(urls, /<loc>http:\/\/localhost:3000\/login<\/loc>/);
   assert.match(urls, /<loc>http:\/\/localhost:3000\/accessibility<\/loc>/);
   assert.match(robots, /Allow: \/accessibility/);
+  assert.match(urls, /<loc>http:\/\/localhost:3000\/privacy<\/loc>/);
+  assert.match(robots, /Allow: \/privacy/);
+});
+
+test('the data notice is served at a clean URL', async () => {
+  const res = await get('/privacy');
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /<h1>Your data<\/h1>/);
+  assert.match(html, /<a href="\/privacy" aria-current="page">/);
 });
 
 test('the accessibility statement is served at a clean URL', async () => {
@@ -188,7 +198,7 @@ test('static assets and the web manifest are served', async () => {
 test('every page loads Vercel Web Analytics from the same origin', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  for (const page of ['login', 'dashboard', 'setup', '404', 'accessibility']) {
+  for (const page of ['login', 'dashboard', 'setup', '404', 'accessibility', 'privacy']) {
     const html = fs.readFileSync(path.join(__dirname, '..', 'public', `${page}.html`), 'utf8');
     assert.match(html, /<script defer src="\/_vercel\/insights\/script\.js"><\/script>/, page);
   }
@@ -197,10 +207,11 @@ test('every page loads Vercel Web Analytics from the same origin', () => {
 test('every page links the accessibility statement from the footer', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  for (const page of ['login', 'dashboard', 'setup', '404', 'accessibility']) {
+  for (const page of ['login', 'dashboard', 'setup', '404', 'accessibility', 'privacy']) {
     const html = fs.readFileSync(path.join(__dirname, '..', 'public', `${page}.html`), 'utf8');
     const footer = html.slice(html.indexOf('<footer class="site-footer">'));
     assert.match(footer, /<nav aria-label="About GPA Calculator">/, page);
     assert.match(footer, /href="\/accessibility"/, page);
+    assert.match(footer, /href="\/privacy"/, page);
   }
 });

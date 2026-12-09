@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your data • GPA Calculator</title>
+    <meta
+      name="description"
+      content="What GPA Calculator stores about you, what it is used for, what Google and GitHub share, and how to have your data deleted."
+    />
+    <meta name="theme-color" content="#4f46e5" />
+    <meta property="og:site_name" content="GPA Calculator" />
+    <meta property="og:title" content="Your data • GPA Calculator" />
+    <meta
+      property="og:description"
+      content="What GPA Calculator stores, what it is used for and how to have it deleted."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://gpa-calculator.jevoelorbilla.dev/privacy" />
+    <meta property="og:image" content="https://gpa-calculator.jevoelorbilla.dev/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="GPA Calculator: compute your term and cumulative GPA" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://gpa-calculator.jevoelorbilla.dev/privacy" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "Your data",
+        "url": "https://gpa-calculator.jevoelorbilla.dev/privacy",
+        "isPartOf": {
+          "@type": "WebApplication",
+          "name": "GPA Calculator",
+          "url": "https://gpa-calculator.jevoelorbilla.dev/login"
+        }
+      }
+    </script>
+    <link rel="preload" href="/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/darkmode.js"></script>
+    <!-- Vercel Web Analytics: served same-origin by Vercel, so the strict CSP still holds -->
+    <script defer src="/_vercel/insights/script.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <main class="doc-page" id="main" tabindex="-1">
+      <div class="notfound-top">
+        <a class="brand" href="/">
+          <span class="brand-mark">
+            <svg viewBox="11 8 48 48" fill="currentColor" aria-hidden="true">
+              <rect x="14" y="38" width="9" height="12" rx="3" opacity=".55" />
+              <rect x="27.5" y="30" width="9" height="20" rx="3" opacity=".8" />
+              <rect x="41" y="25" width="9" height="25" rx="3" />
+              <path
+                d="M45.5 10.5 56 15.5 45.5 20.5 35 15.5z"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linejoin="round"
+              />
+              <path d="M56 15.5v6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <circle cx="56" cy="22.5" r="1.6" />
+            </svg>
+          </span>
+          GPA Calculator
+        </a>
+        <div class="theme-picker" role="group" aria-label="Theme" data-theme-picker></div>
+      </div>
+
+      <article class="doc">
+        <h1>Your data</h1>
+        <p class="lead">
+          GPA Calculator keeps only what it needs to sign you in and show your grades back to you. Nothing is sold,
+          shared or used for ads.
+        </p>
+
+        <h2>What gets stored</h2>
+        <ul>
+          <li>Your name, email and username.</li>
+          <li>
+            Your password, only as a salted scrypt hash. The password itself is never stored or logged. If you only sign
+            in with Google or GitHub, there's no password at all.
+          </li>
+          <li>Your Google or GitHub account ID, if you sign in that way, so the app can recognize you next time.</li>
+          <li>Your default grading system.</li>
+          <li>
+            The terms and cumulative GPA records you save: their names, course names, units, grades and the computed
+            GPA.
+          </li>
+        </ul>
+
+        <h2>What Google and GitHub share</h2>
+        <p>
+          Signing in with Google asks for your name, email and account ID. Signing in with GitHub asks for your profile
+          and email address. The app gets no access to your Drive, repositories, contacts or anything else.
+        </p>
+
+        <h2>What it's used for</h2>
+        <p>Your data is used only to:</p>
+        <ul>
+          <li>sign you in and keep you signed in,</li>
+          <li>show your saved terms and cumulative GPA to you, and no one else,</li>
+          <li>keep accounts safe from password guessing.</li>
+        </ul>
+        <p>Your grades are never shown to other users, sold, shared, or used to train anything.</p>
+
+        <h2>Security and sign-in records</h2>
+        <ul>
+          <li>
+            A session cookie (<code>gpa.sid</code>) keeps you signed in for up to 7 days. It's the only cookie the app
+            sets.
+          </li>
+          <li>
+            Failed sign-in attempts are counted per IP address and username to block guessing. Only a one-way hash of
+            the IP and username is stored, and the count expires on its own.
+          </li>
+          <li>Server error logs leave out personal data such as emails and grades.</li>
+        </ul>
+
+        <h2>On your device</h2>
+        <p>
+          Your theme choice (System, Light or Dark) is saved in your browser's local storage and never sent anywhere.
+        </p>
+
+        <h2>Page view counts</h2>
+        <p>
+          Vercel Web Analytics counts page views to see which pages get used. It sets no cookies and doesn't identify
+          you.
+        </p>
+
+        <h2>Where it's kept</h2>
+        <p>The app runs on Vercel, and your account and grades are stored in a TiDB Cloud MySQL database.</p>
+
+        <h2>Deleting your data</h2>
+        <p>
+          You can delete any saved term or cumulative GPA record yourself in the app. To delete your whole account,
+          email <a href="mailto:sprucetrap16@gmail.com">sprucetrap16@gmail.com</a> from the address on your account with
+          the subject "Delete my GPA Calculator account". Your account and every record in it are removed together.
+        </p>
+      </article>
+    </main>
+    <footer class="site-footer">
+      <nav aria-label="About GPA Calculator">
+        <a href="/accessibility">Accessibility</a>
+        <a href="/privacy" aria-current="page">Your data</a>
+      </nav>
+      <p>
+        Built by <a href="https://github.com/Jevoel16">Sprucetrap</a>.
+        <a href="https://github.com/Jevoel16/gpa-calculator/blob/main/LICENSE">License</a>
+      </p>
+    </footer>
+  </body>
+</html>
