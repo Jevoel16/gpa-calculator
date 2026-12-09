@@ -102,3 +102,30 @@ What must stay true:
 - New rows start as `pending_setup` (the column default).
 - The setup update runs `WHERE id = ? AND status = ?`, so two tabs finishing setup at once can't both change the account; the loser gets `409`.
 - An `active` account always has a username and password hash. `npm run db:setup` backfills the column from those two when it adds it.
+
+## Auth session
+
+Owner: [`lib/session-state.js`](../lib/session-state.js), stored as `session.auth`, used by `routes/auth.js`, `middleware/auth.js` and `server.js`. Tests: `test/session-state.test.js`, plus the route tests in `test/sessions.test.js` and `test/auth-limits.test.js`.
+
+Every session-starting route asks `transition()` for the next state, then `startSession()` regenerates the session id and stores it. `requireAuth` lets only `signed_in` through and sets `req.userId` for the GPA routes.
+
+| State | Data | Means |
+| --- | --- | --- |
+| `anonymous` | none (`session.auth` missing) | Not signed in; may hold an OAuth `state` nonce during a sign-in |
+| `pending_setup` | `userId` | Signed in with OAuth to an account still in `pending_setup`; only `/setup` works. Expires after 30 idle minutes |
+| `signed_in` | `userId` | Full access. Expires after 7 idle days |
+
+| From | Event | To |
+| --- | --- | --- |
+| any | `signedIn` (password sign-in, or OAuth to an `active` account) | `signed_in` |
+| any | `setupStarted` (OAuth to a `pending_setup` account) | `pending_setup` |
+| `pending_setup` | `setupCompleted` | `signed_in` as the same user |
+| `signed_in` | `passwordChanged` | `signed_in` (new session id; the account's other sessions are deleted) |
+| other | `setupCompleted` / `passwordChanged` | rejected, `401` |
+| any | logout | session destroyed (`anonymous`) |
+
+What must stay true:
+
+- Only `startSession()` writes `session.auth`, always on a fresh session id.
+- `GET /api/auth/status` still answers `{ signedIn, pendingSetup }`, derived from the status.
+- Sessions saved before `session.auth` held `userId` or `pendingUserId`. `upgradeLegacySession()` in `server.js` converts each on its next request, and the password-change cleanup still matches those fields for sessions that haven't been back. Both can go once no session from before the change can still be alive (7 idle days after it is deployed).

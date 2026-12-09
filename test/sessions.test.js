@@ -35,7 +35,7 @@ test("a password change ends the account's other sessions, including ones mid-se
   own.use(express.json());
   own.use((req, _res, next) => {
     req.sessionID = 'current';
-    req.session = { userId: 7, cookie: {}, regenerate: cb => cb(), save: cb => cb() };
+    req.session = { auth: { status: 'signed_in', userId: 7 }, cookie: {}, regenerate: cb => cb(), save: cb => cb() };
     next();
   });
   own.use('/api/auth', authRoutes);
@@ -49,9 +49,11 @@ test("a password change ends the account's other sessions, including ones mid-se
     });
     assert.equal(res.status, 200);
     const cleanup = queries.find(q => q.sql.startsWith('DELETE FROM sessions'));
+    assert.match(cleanup.sql, /\$\.auth\.userId/);
+    // Sessions saved before session.auth, not yet upgraded
     assert.match(cleanup.sql, /\$\.userId/);
     assert.match(cleanup.sql, /\$\.pendingUserId/);
-    assert.deepEqual(cleanup.params, ['current', 7, 7]);
+    assert.deepEqual(cleanup.params, ['current', 7, 7, 7]);
   } finally {
     server.close();
   }

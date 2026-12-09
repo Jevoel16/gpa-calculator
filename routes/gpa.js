@@ -128,7 +128,7 @@ router.post('/save', requireAuth, async (req, res) => {
     if (!isValidName(termName)) {
       return res.status(400).json({ error: `Term name is required (max ${MAX_NAME_LENGTH} characters)` });
     }
-    const scale = await scaleForRequest(req.session.userId, req.body.scaleId);
+    const scale = await scaleForRequest(req.userId, req.body.scaleId);
     if (!scale) return res.status(400).json({ error: 'Unknown grading system' });
     const courses = sanitizeCourses(req.body.courses, scale);
     if (!courses) {
@@ -140,7 +140,7 @@ router.post('/save', requireAuth, async (req, res) => {
     const gpa = computeGpa(courses, scale);
     const [result] = await pool.query(
       'INSERT INTO gpa_records (user_id, term_name, courses_json, gpa, scale_id) VALUES (?, ?, ?, ?, ?)',
-      [req.session.userId, termName.trim(), JSON.stringify(courses), gpa, scale.id]
+      [req.userId, termName.trim(), JSON.stringify(courses), gpa, scale.id]
     );
 
     res.status(201).json({
@@ -163,7 +163,7 @@ router.get('/history', requireAuth, async (req, res) => {
     const page = readPage(req.query);
     const [rows] = await pool.query(
       'SELECT id, term_name AS termName, courses_json AS coursesJson, gpa, scale_id AS scaleId, created_at AS createdAt FROM gpa_records WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?',
-      [req.session.userId, page.limit + 1, page.offset]
+      [req.userId, page.limit + 1, page.offset]
     );
 
     const { items, nextOffset } = toPage(rows, page);
@@ -187,12 +187,7 @@ router.get('/history', requireAuth, async (req, res) => {
 // Calculate cumulative GPA from selected terms and additional subjects
 router.post('/calculate-cumulative', requireAuth, async (req, res) => {
   try {
-    const result = await computeCumulative(
-      req.session.userId,
-      req.body.scaleId,
-      req.body.termIds,
-      req.body.additionalSubjects
-    );
+    const result = await computeCumulative(req.userId, req.body.scaleId, req.body.termIds, req.body.additionalSubjects);
     if (!result.termCount && !result.additionalSubjectsIncluded.length) {
       return res.status(400).json({ error: 'Select at least one term or add additional subjects' });
     }
@@ -210,7 +205,7 @@ router.get('/cgpa', requireAuth, async (req, res) => {
     const page = readPage(req.query);
     const [rows] = await pool.query(
       'SELECT id, record_name AS recordName, cgpa_data AS cgpaData, cgpa, scale_id AS scaleId, created_at AS createdAt FROM cgpa_records WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?',
-      [req.session.userId, page.limit + 1, page.offset]
+      [req.userId, page.limit + 1, page.offset]
     );
     const { items, nextOffset } = toPage(rows, page);
     res.json({
@@ -250,7 +245,7 @@ router.post('/save-cgpa', requireAuth, async (req, res) => {
     const termIds =
       req.body.termIds ?? (Array.isArray(req.body.termsIncluded) ? req.body.termsIncluded.map(t => t && t.id) : []);
     const subjects = req.body.additionalSubjects ?? req.body.additionalSubjectsIncluded ?? [];
-    const result = await computeCumulative(req.session.userId, req.body.scaleId, termIds, subjects);
+    const result = await computeCumulative(req.userId, req.body.scaleId, termIds, subjects);
 
     // Checked by graded units, not the GPA: on higher-is-better scales an all-failing CGPA is a real 0
     if (result.gpaUnits <= 0) {
@@ -260,7 +255,7 @@ router.post('/save-cgpa', requireAuth, async (req, res) => {
     const recordData = { recordName: recordName.trim(), ...result };
     const [insert] = await pool.query(
       'INSERT INTO cgpa_records (user_id, record_name, cgpa_data, cgpa, scale_id) VALUES (?, ?, ?, ?, ?)',
-      [req.session.userId, recordName.trim(), JSON.stringify(recordData), result.cumulativeGpa, result.scaleId]
+      [req.userId, recordName.trim(), JSON.stringify(recordData), result.cumulativeGpa, result.scaleId]
     );
 
     res.status(201).json({
@@ -285,10 +280,7 @@ router.delete('/cgpa/:id', requireAuth, async (req, res) => {
     const id = parseId(req.params.id);
     if (!id) return res.status(404).json({ error: 'CGPA record not found' });
 
-    const [result] = await pool.query('DELETE FROM cgpa_records WHERE id = ? AND user_id = ?', [
-      id,
-      req.session.userId,
-    ]);
+    const [result] = await pool.query('DELETE FROM cgpa_records WHERE id = ? AND user_id = ?', [id, req.userId]);
     if (result.affectedRows === 0) {
       return res.status(404).json({ error: 'CGPA record not found' });
     }
@@ -315,12 +307,12 @@ router.put('/:id', requireAuth, async (req, res) => {
     if (scaleId == null || scaleId === '') {
       const [existing] = await pool.query('SELECT scale_id AS scaleId FROM gpa_records WHERE id = ? AND user_id = ?', [
         id,
-        req.session.userId,
+        req.userId,
       ]);
       if (!existing.length) return res.status(404).json({ error: 'Term not found' });
       scaleId = existing[0].scaleId;
     }
-    const scale = await resolveScale(req.session.userId, scaleId);
+    const scale = await resolveScale(req.userId, scaleId);
     if (!scale) return res.status(400).json({ error: 'Unknown grading system' });
     const courses = sanitizeCourses(req.body.courses, scale);
     if (!courses) {
@@ -332,7 +324,7 @@ router.put('/:id', requireAuth, async (req, res) => {
     const gpa = computeGpa(courses, scale);
     const [result] = await pool.query(
       'UPDATE gpa_records SET term_name = ?, courses_json = ?, gpa = ?, scale_id = ? WHERE id = ? AND user_id = ?',
-      [termName.trim(), JSON.stringify(courses), gpa, scale.id, id, req.session.userId]
+      [termName.trim(), JSON.stringify(courses), gpa, scale.id, id, req.userId]
     );
     if (result.affectedRows === 0) {
       return res.status(404).json({ error: 'Term not found' });
@@ -358,7 +350,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
     const id = parseId(req.params.id);
     if (!id) return res.status(404).json({ error: 'Term not found' });
 
-    const [result] = await pool.query('DELETE FROM gpa_records WHERE id = ? AND user_id = ?', [id, req.session.userId]);
+    const [result] = await pool.query('DELETE FROM gpa_records WHERE id = ? AND user_id = ?', [id, req.userId]);
     if (result.affectedRows === 0) {
       return res.status(404).json({ error: 'Term not found' });
     }

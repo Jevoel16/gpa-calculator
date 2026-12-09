@@ -40,7 +40,7 @@ pool.query = async (sql, params) => {
 
 const app = express();
 app.use((req, _res, next) => {
-  req.session = { userId: 7 };
+  req.session = { auth: { status: 'signed_in', userId: 7 } };
   next();
 });
 app.use('/api/gpa', gpaRoutes);

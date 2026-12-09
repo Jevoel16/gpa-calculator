@@ -15,6 +15,7 @@ gpa-calculator/
 │   ├── app-url.js         # Public site address (APP_URL) shared by OAuth, robots.txt and sitemap.xml
 │   ├── password.js        # scrypt password hashing
 │   ├── account-status.js  # State machine for an account's lifecycle (users.status)
+│   ├── session-state.js   # State machine for who a session belongs to (session.auth)
 │   └── rate-limit.js      # Failed-attempt counter stored in MySQL (memory fallback)
 ├── middleware/
 │   └── auth.js            # Session guard for protected routes
@@ -72,6 +73,7 @@ The tests use Node's built-in test runner and need **no database** (they point a
 | `test/list-state.test.js` | Loading a saved list: every allowed transition, reloads keeping the rows, stale answers ignored |
 | `test/account-status.test.js` | The account lifecycle machine: setup makes an account active, once |
 | `test/account-setup.test.js` | Setup route with a stubbed database: the status guard on the update, already-set-up and racing setups refused, password sign-in only for active accounts |
+| `test/session-state.test.js` | The auth session machine: every allowed and rejected transition, converting old sessions, the unchanged `/api/auth/status` shape |
 | `test/password.test.js` | scrypt hashing, salts, verification, rejecting non-scrypt values |
 | `test/rate-limit.test.js` | Failure counting, windows, clearing, memory fallback |
 | `test/api.test.js` | 401 on private routes, `no-store`, security headers, cross-origin block, bad JSON / missing / too-large bodies, OAuth `state` and short session, robots/sitemap, redirects, 404s, static assets |

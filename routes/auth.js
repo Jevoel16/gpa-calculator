@@ -9,6 +9,9 @@ const APP_URL = require('../lib/app-url');
 const { resolveScale, getDefaultScaleId } = require('../lib/scales');
 const requireAuth = require('../middleware/auth');
 const Account = require('../lib/account-status');
+const Session = require('../lib/session-state');
+
+const { SessionStatus, readSession } = Session;
 
 const router = express.Router();
 
@@ -92,12 +95,12 @@ async function findOrCreateGithubUser(ghUser, verifiedEmail) {
   return result.insertId;
 }
 
-// Fresh session against fixation; maxAge shortens it for pending sign-ins
-function startSession(req, values, cb, maxAge) {
+// Fresh session against fixation; an unfinished setup only gets a short one
+function startSession(req, auth, cb) {
   req.session.regenerate(err => {
     if (err) return cb(err);
-    Object.assign(req.session, values);
-    if (maxAge) req.session.cookie.maxAge = maxAge;
+    req.session.auth = auth;
+    if (auth.status === SessionStatus.PENDING_SETUP) req.session.cookie.maxAge = SETUP_SESSION_MS;
     req.session.save(cb);
   });
 }
@@ -107,7 +110,7 @@ async function beginOAuth(req, res, authUrl) {
   const key = `oauth-ip|${req.ip}`;
   if ((await rateLimit.getCount(key)) >= MAX_OAUTH_STARTS_PER_IP) return res.redirect('/login?error=busy');
   await rateLimit.recordFailure(key, LOGIN_WINDOW_MS);
-  if (!req.session.userId) req.session.cookie.maxAge = OAUTH_SESSION_MS;
+  if (readSession(req.session).status !== SessionStatus.SIGNED_IN) req.session.cookie.maxAge = OAUTH_SESSION_MS;
   req.session.save(err => {
     if (err) {
       logError(req, err);
@@ -121,18 +124,14 @@ async function beginOAuth(req, res, authUrl) {
 async function logIn(req, res, userId) {
   const [rows] = await pool.query('SELECT status FROM users WHERE id = ?', [userId]);
   const needsSetup = !rows.length || rows[0].status !== Account.AccountStatus.ACTIVE;
-  startSession(
-    req,
-    needsSetup ? { pendingUserId: userId } : { userId },
-    err => {
-      if (err) {
-        logError(req, err);
-        return res.redirect('/login?error=oauth');
-      }
-      res.redirect(needsSetup ? '/setup' : '/dashboard');
-    },
-    needsSetup ? SETUP_SESSION_MS : undefined
-  );
+  const auth = Session.transition(readSession(req.session), { type: needsSetup ? 'setupStarted' : 'signedIn', userId });
+  startSession(req, auth, err => {
+    if (err) {
+      logError(req, err);
+      return res.redirect('/login?error=oauth');
+    }
+    res.redirect(needsSetup ? '/setup' : '/dashboard');
+  });
 }
 
 const USERNAME_PATTERN = /^[A-Za-z0-9_.]{3,30}$/;
@@ -320,7 +319,7 @@ router.post('/login', async (req, res) => {
 
     // Only the account counts reset; the per-IP count keeps limiting spraying from that address
     await Promise.all([rateLimit.clear(limits[0].key), rateLimit.clear(limits[1].key)]);
-    startSession(req, { userId: user.id }, err => {
+    startSession(req, Session.transition(readSession(req.session), { type: 'signedIn', userId: user.id }), err => {
       if (err) {
         logError(req, err);
         return res.status(500).json({ error: 'Server error' });
@@ -336,10 +335,9 @@ router.post('/login', async (req, res) => {
 // The account waiting for a username and password after its first OAuth sign-in
 router.get('/setup', async (req, res) => {
   try {
-    if (!(req.session && req.session.pendingUserId)) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-    const [rows] = await pool.query('SELECT name, email, status FROM users WHERE id = ?', [req.session.pendingUserId]);
+    const session = readSession(req.session);
+    if (session.status !== SessionStatus.PENDING_SETUP) return res.status(401).json({ error: 'Unauthorized' });
+    const [rows] = await pool.query('SELECT name, email, status FROM users WHERE id = ?', [session.userId]);
     // An account already set up (say, in another tab) has nothing left to do here
     if (!rows.length || rows[0].status !== Account.AccountStatus.PENDING_SETUP) {
       return res.status(401).json({ error: 'Unauthorized' });
@@ -353,8 +351,10 @@ router.get('/setup', async (req, res) => {
 
 router.post('/setup', async (req, res) => {
   try {
-    const userId = req.session && req.session.pendingUserId;
-    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+    const session = readSession(req.session);
+    const auth = Session.transition(session, { type: 'setupCompleted' });
+    if (!auth) return res.status(401).json({ error: 'Unauthorized' });
+    const { userId } = session;
 
     const username = String(req.body.username ?? '').trim();
     const { password } = req.body;
@@ -396,7 +396,7 @@ router.post('/setup', async (req, res) => {
     }
     if (!result.affectedRows) return res.status(409).json({ error: ALREADY_SET_UP });
 
-    startSession(req, { userId }, err => {
+    startSession(req, auth, err => {
       if (err) {
         logError(req, err);
         return res.status(500).json({ error: 'Server error' });
@@ -411,10 +411,8 @@ router.post('/setup', async (req, res) => {
 
 // Lets public pages check the session without a 401 showing up as a console error
 router.get('/status', (req, res) => {
-  res.json({
-    signedIn: Boolean(req.session && req.session.userId),
-    pendingSetup: Boolean(req.session && req.session.pendingUserId),
-  });
+  const { status } = readSession(req.session);
+  res.json({ signedIn: status === SessionStatus.SIGNED_IN, pendingSetup: status === SessionStatus.PENDING_SETUP });
 });
 
 // Exposes the sign-in policy so the login page can describe it
@@ -433,8 +431,10 @@ router.post('/logout', (req, res) => {
 // Change the password of the signed-in account; other devices are signed out
 router.post('/password', async (req, res) => {
   try {
-    const userId = req.session && req.session.userId;
-    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+    const session = readSession(req.session);
+    const auth = Session.transition(session, { type: 'passwordChanged' });
+    if (!auth) return res.status(401).json({ error: 'Unauthorized' });
+    const { userId } = session;
 
     const { currentPassword, newPassword } = req.body;
     if (typeof currentPassword !== 'string' || !currentPassword || currentPassword.length > MAX_PASSWORD) {
@@ -459,13 +459,13 @@ router.post('/password', async (req, res) => {
 
     await rateLimit.clear(limit.key);
     await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [await hashPassword(newPassword), userId]);
-    // express-mysql-session keeps each session as JSON text; this ends every other signed-in or mid-setup session
+    // Ends the account's other sessions; $.userId and $.pendingUserId catch ones saved before session.auth
     await pool.query(
-      "DELETE FROM sessions WHERE session_id <> ? AND (JSON_EXTRACT(data, '$.userId') = ? OR JSON_EXTRACT(data, '$.pendingUserId') = ?)",
-      [req.sessionID, userId, userId]
+      "DELETE FROM sessions WHERE session_id <> ? AND (JSON_EXTRACT(data, '$.auth.userId') = ? OR JSON_EXTRACT(data, '$.userId') = ? OR JSON_EXTRACT(data, '$.pendingUserId') = ?)",
+      [req.sessionID, userId, userId, userId]
     );
 
-    startSession(req, { userId }, err => {
+    startSession(req, auth, err => {
       if (err) {
         logError(req, err);
         return res.status(500).json({ error: 'Server error' });
@@ -478,14 +478,11 @@ router.post('/password', async (req, res) => {
   }
 });
 
-router.get('/me', async (req, res) => {
+router.get('/me', requireAuth, async (req, res) => {
   try {
-    if (!(req.session && req.session.userId)) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-    const [rows] = await pool.query('SELECT id, name, email, username FROM users WHERE id = ?', [req.session.userId]);
+    const [rows] = await pool.query('SELECT id, name, email, username FROM users WHERE id = ?', [req.userId]);
     if (!rows.length) return res.status(404).json({ error: 'Not found' });
-    res.json({ ...rows[0], defaultScale: await getDefaultScaleId(req.session.userId) });
+    res.json({ ...rows[0], defaultScale: await getDefaultScaleId(req.userId) });
   } catch (err) {
     logError(req, err);
     res.status(500).json({ error: 'Server error' });
@@ -495,9 +492,9 @@ router.get('/me', async (req, res) => {
 // Save account preferences; today only the default grading system for new terms
 router.put('/preferences', requireAuth, async (req, res) => {
   try {
-    const scale = await resolveScale(req.session.userId, req.body && req.body.defaultScale);
+    const scale = await resolveScale(req.userId, req.body && req.body.defaultScale);
     if (!scale) return res.status(400).json({ error: 'Unknown grading system' });
-    await pool.query('UPDATE users SET default_scale = ? WHERE id = ?', [scale.id, req.session.userId]);
+    await pool.query('UPDATE users SET default_scale = ? WHERE id = ?', [scale.id, req.userId]);
     res.json({ defaultScale: scale.id });
   } catch (err) {
     logError(req, err);

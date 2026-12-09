@@ -30,7 +30,7 @@ const app = express();
 app.use(express.json());
 app.use((req, _res, next) => {
   req.session = {
-    pendingUserId: 5,
+    auth: { status: 'pending_setup', userId: 5 },
     cookie: {},
     regenerate: cb => cb(),
     save: cb => cb(),

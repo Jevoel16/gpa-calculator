@@ -43,7 +43,7 @@ app.use(express.json());
 // The test picks who is signed in per request; no header means signed out
 app.use((req, _res, next) => {
   const user = Number(req.get('x-test-user'));
-  req.session = user ? { userId: user } : {};
+  req.session = user ? { auth: { status: 'signed_in', userId: user } } : {};
   next();
 });
 app.use('/api/gpa', gpaRoutes);

@@ -18,7 +18,11 @@ app.set('trust proxy', true);
 app.use(express.json());
 app.use((req, _res, next) => {
   const pending = Number(req.get('x-test-pending'));
-  req.session = { cookie: {}, save: cb => cb(), ...(pending ? { pendingUserId: pending } : {}) };
+  req.session = {
+    cookie: {},
+    save: cb => cb(),
+    ...(pending ? { auth: { status: 'pending_setup', userId: pending } } : {}),
+  };
   next();
 });
 app.use('/api/auth', authRoutes);

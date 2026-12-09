@@ -7,6 +7,7 @@ const pool = require('./db/db');
 const APP_URL = require('./lib/app-url');
 const sameOrigin = require('./middleware/same-origin');
 const logError = require('./lib/log-error');
+const { SessionStatus, readSession, upgradeLegacySession } = require('./lib/session-state');
 
 const { SESSION_SECRET, NODE_ENV, PORT = 3000 } = process.env;
 
@@ -89,6 +90,11 @@ app.use(
   })
 );
 
+app.use((req, res, next) => {
+  upgradeLegacySession(req.session);
+  next();
+});
+
 app.use('/api', sameOrigin);
 
 // Old .html links redirect to clean URLs; the strict pattern blocks //evil.com.html open redirects
@@ -158,8 +164,9 @@ app.use('/api/gpa', require('./routes/gpa'));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
 app.get('/', (req, res) => {
-  if (req.session && req.session.userId) return res.redirect('/dashboard');
-  if (req.session && req.session.pendingUserId) return res.redirect('/setup');
+  const { status } = readSession(req.session);
+  if (status === SessionStatus.SIGNED_IN) return res.redirect('/dashboard');
+  if (status === SessionStatus.PENDING_SETUP) return res.redirect('/setup');
   // Serve the sign-in page (not a redirect) so tools reading / find the favicon links
   res.sendFile(path.join(__dirname, 'public', 'login.html'));
 });
