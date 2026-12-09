@@ -20,7 +20,9 @@ gpa-calculator/
 ├── middleware/
 │   └── auth.js            # Session guard for protected routes
 ├── public/
-│   ├── login.html         # Sign-in page (the only indexed page)
+│   ├── home.html          # Homepage: Overview and How to use it tabs
+│   ├── home.js            # Homepage tabs
+│   ├── login.html         # Sign-in page
 │   ├── login.js           # Sign-in form and OAuth error messages
 │   ├── setup.html         # Choose a username and password after the first OAuth sign-in
 │   ├── setup.js           # Setup form logic
@@ -96,7 +98,7 @@ Run these with `npm run dev` before each commit that changes the UI:
 
 ## Accessibility checks
 
-The goal is WCAG 2.2 AA. With the dev server running, check every public page (`/login`, `/accessibility`, `/404`, `/setup`):
+The goal is WCAG 2.2 AA. With the dev server running, check every public page (`/`, `/login`, `/accessibility`, `/404`, `/setup`):
 
 ```bash
 npx lighthouse http://localhost:3000/login --only-categories=accessibility --chrome-flags="--headless=new"

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GPA Calculator • Term and cumulative GPA on the MSU-IIT scale</title>
+    <meta
+      name="description"
+      content="Compute your term GPA and cumulative GPA on the MSU-IIT scale, other Philippine scales or US letter grades, and keep a private history of your grades. Free, with Google or GitHub sign-in."
+    />
+    <meta name="theme-color" content="#4f46e5" />
+    <meta property="og:site_name" content="GPA Calculator" />
+    <meta property="og:title" content="GPA Calculator" />
+    <meta
+      property="og:description"
+      content="Compute term and cumulative GPA, and keep a private history of your grades."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://gpa-calculator.jevoelorbilla.dev/" />
+    <meta property="og:image" content="https://gpa-calculator.jevoelorbilla.dev/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="GPA Calculator: compute your term and cumulative GPA" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://gpa-calculator.jevoelorbilla.dev/" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "GPA Calculator",
+        "url": "https://gpa-calculator.jevoelorbilla.dev/",
+        "image": "https://gpa-calculator.jevoelorbilla.dev/og-image.png",
+        "description": "Compute your term GPA and cumulative GPA on the MSU-IIT scale, other Philippine scales or US letter grades, and keep a private history of your grades.",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires a modern web browser",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "PHP" }
+      }
+    </script>
+    <link rel="preload" href="/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/darkmode.js"></script>
+    <!-- Vercel Web Analytics: served same-origin by Vercel, so the strict CSP still holds -->
+    <script defer src="/_vercel/insights/script.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <main class="landing" id="main" tabindex="-1">
+      <div class="notfound-top landing-top">
+        <a class="brand" href="/" aria-label="GPA Calculator">
+          <span class="brand-mark">
+            <svg viewBox="11 8 48 48" fill="currentColor" aria-hidden="true">
+              <rect x="14" y="38" width="9" height="12" rx="3" opacity=".55" />
+              <rect x="27.5" y="30" width="9" height="20" rx="3" opacity=".8" />
+              <rect x="41" y="25" width="9" height="25" rx="3" />
+              <path
+                d="M45.5 10.5 56 15.5 45.5 20.5 35 15.5z"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linejoin="round"
+              />
+              <path d="M56 15.5v6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <circle cx="56" cy="22.5" r="1.6" />
+            </svg>
+          </span>
+          <span class="brand-name">GPA Calculator</span>
+        </a>
+        <div class="landing-actions">
+          <div class="theme-picker" role="group" aria-label="Theme" data-theme-picker></div>
+          <a class="btn btn-ghost" href="/login">Sign in</a>
+        </div>
+      </div>
+
+      <div class="home-head">
+        <h1>Your GPA, term by term, on the MSU-IIT scale</h1>
+        <div class="home-tabs" role="tablist" aria-label="Homepage sections">
+          <button type="button" class="home-tab" id="overviewTab" role="tab" aria-selected="true">Overview</button>
+          <button type="button" class="home-tab" id="howTab" role="tab" aria-selected="false" tabindex="-1">
+            How to use it
+          </button>
+        </div>
+      </div>
+
+      <div class="home-panels">
+        <section class="home-panel" id="overview" role="tabpanel" aria-labelledby="overviewTab">
+          <div class="home-overview">
+            <div>
+              <p class="landing-lead">
+                Type in your courses, units and final grades and the GPA works itself out as you go. Save each term,
+                combine them into a cumulative GPA, and come back to your history any time. Other Philippine scales and
+                US letter grades work too.
+              </p>
+              <a class="btn" href="/login">Sign in to start</a>
+            </div>
+            <img
+              class="landing-shot"
+              src="/images/new-term.png"
+              width="1440"
+              height="900"
+              fetchpriority="high"
+              alt="The New Term screen: five courses with units and grades, and a term GPA of 1.35000, Excellent standing"
+            />
+          </div>
+        </section>
+
+        <section class="home-panel" id="how" role="tabpanel" aria-labelledby="howTab" hidden>
+          <ol class="how-steps">
+            <li class="how-step">
+              <div class="how-copy">
+                <h2>Create your account</h2>
+                <p>
+                  Continue with Google or GitHub. The first time, choose a username and password so you can also sign in
+                  without them. Grades use the MSU-IIT scale unless you pick another one in Settings.
+                </p>
+              </div>
+              <div class="how-mock" aria-hidden="true">
+                <div class="mock-oauth">
+                  <span class="mock-btn">Google</span>
+                  <span class="mock-btn">GitHub</span>
+                </div>
+                <div class="mock-field">
+                  <span class="mock-label">Username</span>
+                  <span class="mock-input">your-username</span>
+                </div>
+                <div class="mock-field">
+                  <span class="mock-label">Default grading system</span>
+                  <span class="mock-input">MSU-IIT (1.00–5.00)</span>
+                </div>
+              </div>
+            </li>
+
+            <li class="how-step">
+              <div class="how-copy">
+                <h2>Add a term</h2>
+                <p>
+                  Open New Term, name it, and add each course with its units and final grade. The term GPA and your
+                  standing update with every grade. On MyIIT, copy your grades and paste them into the term name to fill
+                  every course at once. Save the record when you're done.
+                </p>
+              </div>
+              <div class="how-mock" aria-hidden="true">
+                <div class="mock-rows">
+                  <div class="mock-row mock-head"><span>Course</span><span>Units</span><span>Grade</span></div>
+                  <div class="mock-row"><span>MATH 101</span><span>3</span><span class="tone-success">1.25</span></div>
+                  <div class="mock-row"><span>CSC 112</span><span>3</span><span class="tone-success">1.50</span></div>
+                  <div class="mock-row"><span>ENG 102</span><span>3</span><span class="tone-primary">1.75</span></div>
+                  <div class="mock-row"><span>PE 2</span><span>2</span><span>P</span></div>
+                </div>
+                <div class="mock-total">
+                  <span>Term GPA <strong class="tone-success">1.50000</strong></span>
+                  <span class="chip chip-success">Excellent standing</span>
+                </div>
+              </div>
+            </li>
+
+            <li class="how-step">
+              <div class="how-copy">
+                <h2>Get your cumulative GPA</h2>
+                <p>
+                  Open Cumulative and tick the saved terms to include. Add extra subjects if a term isn't saved, then
+                  name the result and save it. Only terms on the same grading system can be combined.
+                </p>
+              </div>
+              <div class="how-mock" aria-hidden="true">
+                <div class="mock-rows">
+                  <div class="mock-row mock-pick is-on">
+                    <span class="mock-check"></span><span>1st sem 2025–26</span><span>21 units</span>
+                    <span class="tone-success">1.50000</span>
+                  </div>
+                  <div class="mock-row mock-pick is-on">
+                    <span class="mock-check"></span><span>2nd sem 2025–26</span><span>24 units</span>
+                    <span class="tone-primary">1.75000</span>
+                  </div>
+                  <div class="mock-row mock-pick">
+                    <span class="mock-check"></span><span>Summer 2026</span><span>6 units</span><span>1.25000</span>
+                  </div>
+                </div>
+                <div class="mock-total">
+                  <span>Cumulative <strong class="tone-primary">1.63333</strong></span>
+                  <span class="chip chip-primary">45 units</span>
+                </div>
+              </div>
+            </li>
+
+            <li class="how-step">
+              <div class="how-copy">
+                <h2>Look back and fix mistakes</h2>
+                <p>
+                  History lists every saved term with its GPA and standing. Edit a term when a grade changes, copy it to
+                  start the next one, or delete it. Settings holds your default grading system and your password.
+                </p>
+              </div>
+              <div class="how-mock mock-history" aria-hidden="true">
+                <div class="mock-term band-primary">
+                  <span class="mock-term-name">2nd sem 2025–26</span>
+                  <span class="mock-term-gpa tone-primary">1.75000</span>
+                  <span class="chip">8 courses · 24 units</span>
+                </div>
+                <div class="mock-term band-success">
+                  <span class="mock-term-name">1st sem 2025–26</span>
+                  <span class="mock-term-gpa tone-success">1.50000</span>
+                  <span class="chip">7 courses · 21 units</span>
+                </div>
+              </div>
+            </li>
+          </ol>
+          <p class="how-cta"><a class="btn" href="/login">Sign in to start</a></p>
+        </section>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <nav aria-label="About GPA Calculator">
+        <a href="/accessibility">Accessibility</a>
+        <a href="/privacy">Your data</a>
+      </nav>
+      <p>
+        Built by <a href="https://github.com/Jevoel16">Sprucetrap</a>.
+        <a href="https://github.com/Jevoel16/gpa-calculator/blob/main/LICENSE">License</a>
+      </p>
+    </footer>
+
+    <script src="/home.js"></script>
+  </body>
+</html>

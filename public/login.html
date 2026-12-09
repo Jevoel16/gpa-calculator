@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>GPA Calculator • Term and cumulative GPA on the MSU-IIT scale</title>
+    <title>Sign in • GPA Calculator</title>
     <meta
       name="description"
-      content="Compute your term GPA and cumulative GPA on the MSU-IIT scale, other Philippine scales or US letter grades, and keep a private history of your grades. Free, with Google or GitHub sign-in."
+      content="Sign in to GPA Calculator with Google, GitHub or your username to compute your term and cumulative GPA and keep a private history of your grades."
     />
     <meta name="theme-color" content="#4f46e5" />
     <meta property="og:site_name" content="GPA Calculator" />
@@ -23,20 +23,6 @@
     <meta property="og:image:alt" content="GPA Calculator: compute your term and cumulative GPA" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://gpa-calculator.jevoelorbilla.dev/login" />
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "GPA Calculator",
-        "url": "https://gpa-calculator.jevoelorbilla.dev/login",
-        "image": "https://gpa-calculator.jevoelorbilla.dev/og-image.png",
-        "description": "Compute your term GPA and cumulative GPA on the MSU-IIT scale, other Philippine scales or US letter grades, and keep a private history of your grades.",
-        "applicationCategory": "EducationalApplication",
-        "operatingSystem": "Any",
-        "browserRequirements": "Requires a modern web browser",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "PHP" }
-      }
-    </script>
     <link rel="preload" href="/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
@@ -49,7 +35,7 @@
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <main class="landing" id="main" tabindex="-1">
+    <main class="landing login-page" id="main" tabindex="-1">
       <div class="notfound-top landing-top">
         <a class="brand" href="/">
           <span class="brand-mark">
@@ -72,223 +58,80 @@
         <div class="theme-picker" role="group" aria-label="Theme" data-theme-picker></div>
       </div>
 
-      <div class="landing-hero">
-        <div class="landing-intro">
-          <h1>Your GPA, term by term, on the MSU-IIT scale</h1>
-          <p class="landing-lead">
-            Type in your courses, units and final grades and the GPA works itself out as you go. Save each term, combine
-            them into a cumulative GPA, and come back to your history any time. Other Philippine scales and US letter
-            grades work too.
-          </p>
-          <img
-            class="landing-shot"
-            src="/images/new-term.png"
-            width="1440"
-            height="900"
-            fetchpriority="high"
-            alt="The New Term screen: five courses with units and grades, and a term GPA of 1.35000, Excellent standing"
-          />
+      <section class="auth-card" aria-labelledby="signInTitle">
+        <h1 id="signInTitle">Sign in</h1>
+
+        <div class="oauth-row">
+          <a class="google-btn" href="/api/auth/google">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <path
+                fill="#FFC107"
+                d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.5z"
+              />
+              <path
+                fill="#FF3D00"
+                d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"
+              />
+              <path
+                fill="#4CAF50"
+                d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"
+              />
+              <path
+                fill="#1976D2"
+                d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.5z"
+              />
+            </svg>
+            Google
+          </a>
+          <a class="google-btn" href="/api/auth/github">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.7.3 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"
+              />
+            </svg>
+            GitHub
+          </a>
         </div>
 
-        <section class="auth-card" aria-labelledby="signInTitle">
-          <h2 id="signInTitle">Sign in</h2>
+        <div class="auth-divider">or</div>
 
-          <div class="oauth-row">
-            <a class="google-btn" href="/api/auth/google">
-              <svg viewBox="0 0 48 48" aria-hidden="true">
-                <path
-                  fill="#FFC107"
-                  d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.5z"
-                />
-                <path
-                  fill="#FF3D00"
-                  d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"
-                />
-                <path
-                  fill="#4CAF50"
-                  d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"
-                />
-                <path
-                  fill="#1976D2"
-                  d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.5z"
-                />
-              </svg>
-              Google
-            </a>
-            <a class="google-btn" href="/api/auth/github">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path
-                  d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.7.3 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"
-                />
-              </svg>
-              GitHub
-            </a>
-          </div>
-
-          <div class="auth-divider">or</div>
-
-          <form id="loginForm" class="auth-form" novalidate>
-            <div class="field">
-              <label for="identifier">Username or email</label>
-              <input
-                id="identifier"
-                name="identifier"
-                type="text"
-                autocomplete="username"
-                autocapitalize="none"
-                spellcheck="false"
-                required
-                maxlength="191"
-              />
-            </div>
-            <div class="field">
-              <label for="password">Password</label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autocomplete="current-password"
-                required
-                maxlength="128"
-              />
-            </div>
-            <button id="loginBtn" class="btn btn-block" type="submit">Sign in</button>
-          </form>
-
-          <div id="msg" class="alert" role="alert"></div>
-          <noscript><p class="alert">Please enable JavaScript to sign in.</p></noscript>
-
-          <p class="auth-hint">New here? Continue with Google or GitHub to create your account.</p>
-          <p id="policy" class="auth-hint"></p>
-          <p class="auth-hint">
-            Your data is only used to sign you in and keep your grades. <a href="/privacy">What's stored</a>
-          </p>
-        </section>
-      </div>
-
-      <section class="landing-section" aria-labelledby="howTitle">
-        <h2 id="howTitle">How to use it</h2>
-        <ol class="landing-steps">
-          <li>
-            <div>
-              <h3>Create your account</h3>
-              <p>
-                Continue with Google or GitHub. The first time, choose a username and password so you can also sign in
-                without them. Grades use the MSU-IIT scale unless you pick another one in Settings.
-              </p>
-            </div>
-          </li>
-          <li>
-            <div>
-              <h3>Add a term</h3>
-              <p>
-                Open New Term, name it, and add each course with its units and final grade. The term GPA and your
-                standing update with every grade. On MyIIT, copy your grades and paste them into the term name to fill
-                every course at once. Save the record when you're done.
-              </p>
-            </div>
-          </li>
-          <li>
-            <div>
-              <h3>Get your cumulative GPA</h3>
-              <p>
-                Open Cumulative and tick the saved terms to include. Add extra subjects if a term isn't saved, then name
-                the result and save it. Only terms on the same grading system can be combined.
-              </p>
-            </div>
-            <img
-              class="landing-shot"
-              src="/images/cumulative.png"
-              width="1440"
-              height="900"
-              loading="lazy"
-              decoding="async"
-              alt="Cumulative screen showing total units, grade points and the cumulative GPA, with a saved term ticked"
+        <form id="loginForm" class="auth-form" novalidate>
+          <div class="field">
+            <label for="identifier">Username or email</label>
+            <input
+              id="identifier"
+              name="identifier"
+              type="text"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+              maxlength="191"
             />
-          </li>
-          <li>
-            <div>
-              <h3>Look back and fix mistakes</h3>
-              <p>
-                History lists every saved term with its GPA and standing. Edit a term when a grade changes, copy it to
-                start the next one, or delete it. Settings holds your default grading system and your password.
-              </p>
-            </div>
-            <img
-              class="landing-shot"
-              src="/images/history.png"
-              width="1440"
-              height="900"
-              loading="lazy"
-              decoding="async"
-              alt="History screen with four saved terms, each showing its GPA, standing, courses and units"
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              maxlength="128"
             />
-          </li>
-        </ol>
-      </section>
+          </div>
+          <button id="loginBtn" class="btn btn-block" type="submit">Sign in</button>
+        </form>
 
-      <section class="landing-section" aria-labelledby="scalesTitle">
-        <h2 id="scalesTitle">Grading systems</h2>
-        <div class="landing-scales">
-          <div>
-            <h3>MSU-IIT</h3>
-            <table class="landing-bands">
-              <caption class="sr-only">
-                MSU-IIT grades and what they mean
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Grade</th>
-                  <th scope="col">Meaning</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td class="tone-success">1.00</td>
-                  <td>Excellent</td>
-                </tr>
-                <tr>
-                  <td class="tone-success">1.25 – 1.50</td>
-                  <td>Very good</td>
-                </tr>
-                <tr>
-                  <td class="tone-primary">1.75 – 2.00</td>
-                  <td>Good</td>
-                </tr>
-                <tr>
-                  <td class="tone-primary">2.25 – 2.50</td>
-                  <td>Satisfactory</td>
-                </tr>
-                <tr>
-                  <td class="tone-warning">2.75 – 3.00</td>
-                  <td>Passing</td>
-                </tr>
-                <tr>
-                  <td class="tone-danger">5.00</td>
-                  <td>Failed</td>
-                </tr>
-                <tr>
-                  <td>P</td>
-                  <td>Passed, units credited but not in the GPA</td>
-                </tr>
-                <tr>
-                  <td>INC, DROP</td>
-                  <td>Not counted</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div>
-            <h3>Also supported</h3>
-            <ul class="landing-list">
-              <li>PH 1.00–5.00, with 4.00 as a conditional grade</li>
-              <li>PH percentage, 75 to pass</li>
-              <li>PH 4.0, from 0.0 to 4.0</li>
-              <li>US letter grades, A to F on a 4.0 scale</li>
-            </ul>
-            <p class="muted">Set a default in Settings and change it per term when a class uses another scale.</p>
-          </div>
-        </div>
+        <div id="msg" class="alert" role="alert"></div>
+        <noscript><p class="alert">Please enable JavaScript to sign in.</p></noscript>
+
+        <p class="auth-hint">New here? Continue with Google or GitHub to create your account.</p>
+        <p id="policy" class="auth-hint"></p>
+        <p class="auth-hint">
+          Your data is only used to sign you in and keep your grades. <a href="/privacy">What's stored</a>
+        </p>
+        <p class="auth-hint"><a href="/#how">How to use it</a></p>
       </section>
     </main>
     <footer class="site-footer">

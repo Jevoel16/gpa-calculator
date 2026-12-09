@@ -1,9 +1,9 @@
 # SEO
 
-Only the sign-in page (`/login`), the accessibility statement (`/accessibility`) and the data notice (`/privacy`) are indexed; the dashboard and setup pages are private.
+Only the homepage (`/`), the sign-in page (`/login`), the accessibility statement (`/accessibility`) and the data notice (`/privacy`) are indexed; the dashboard and setup pages are private.
 
 - `robots.txt` and `sitemap.xml` are built from `APP_URL`, so set it to your public domain in production.
-- The sign-in page has an absolute canonical tag, a unique title and meta description, JSON-LD, and Open Graph and Twitter share cards with a 1200×630 preview image (`public/og-image.png`).
+- The homepage has an absolute canonical tag, a unique title and meta description, JSON-LD, and Open Graph and Twitter share cards with a 1200×630 preview image (`public/og-image.png`).
 - [`public/llms.txt`](../public/llms.txt) gives AI crawlers a plain-language summary.
 - The Inter font is self-hosted and preloaded, with no third-party requests, for a fast first paint.
 

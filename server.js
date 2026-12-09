@@ -151,7 +151,8 @@ app.get('/sitemap.xml', (req, res) => {
     .send(
       '<?xml version="1.0" encoding="UTF-8"?>\n' +
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-        `  <url><loc>${APP_URL}/login</loc><changefreq>monthly</changefreq><priority>1.0</priority></url>\n` +
+        `  <url><loc>${APP_URL}/</loc><changefreq>monthly</changefreq><priority>1.0</priority></url>\n` +
+        `  <url><loc>${APP_URL}/login</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>\n` +
         `  <url><loc>${APP_URL}/accessibility</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>\n` +
         `  <url><loc>${APP_URL}/privacy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>\n` +
         '</urlset>\n'
@@ -167,8 +168,8 @@ app.get('/', (req, res) => {
   const { status } = readSession(req.session);
   if (status === SessionStatus.SIGNED_IN) return res.redirect('/dashboard');
   if (status === SessionStatus.PENDING_SETUP) return res.redirect('/setup');
-  // Serve the sign-in page (not a redirect) so tools reading / find the favicon links
-  res.sendFile(path.join(__dirname, 'public', 'login.html'));
+  // home.html, not index.html, so the static handler can't skip the redirects above
+  res.sendFile(path.join(__dirname, 'public', 'home.html'));
 });
 
 // Anything left over is an unknown page; browsers get the 404 page, other clients a plain message

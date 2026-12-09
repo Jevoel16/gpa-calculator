@@ -55,13 +55,15 @@ test('session status is reported without a 401', async () => {
   assert.deepEqual(await res.json(), { signedIn: false, pendingSetup: false });
 });
 
-test('the site root serves the sign-in page with its icons to signed-out visitors', async () => {
+test('the site root serves the homepage with its icons and a sign-in link to signed-out visitors', async () => {
   const res = await get('/');
   assert.equal(res.status, 200);
   assert.match(res.headers.get('content-type'), /text\/html/);
   const html = await res.text();
   assert.match(html, /rel="icon"/);
-  assert.match(html, /rel="canonical" href="[^"]*\/login"/);
+  assert.match(html, /rel="canonical" href="[^"]*\/"/);
+  assert.match(html, /href="\/login"/);
+  assert.match(html, /role="tablist"/);
 });
 
 test('security headers are set', async () => {
@@ -147,6 +149,7 @@ test('robots.txt and sitemap.xml point at the app URL', async () => {
   const sitemap = await get('/sitemap.xml');
   assert.match(sitemap.headers.get('content-type'), /xml/);
   const urls = await sitemap.text();
+  assert.match(urls, /<loc>http:\/\/localhost:3000\/<\/loc>/);
   assert.match(urls, /<loc>http:\/\/localhost:3000\/login<\/loc>/);
   assert.match(urls, /<loc>http:\/\/localhost:3000\/accessibility<\/loc>/);
   assert.match(robots, /Allow: \/accessibility/);
@@ -205,22 +208,23 @@ test('static assets and the web manifest are served', async () => {
 test('every page loads Vercel Web Analytics from the same origin', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  for (const page of ['login', 'dashboard', 'setup', '404', 'accessibility', 'privacy']) {
+  for (const page of ['home', 'login', 'dashboard', 'setup', '404', 'accessibility', 'privacy']) {
     const html = fs.readFileSync(path.join(__dirname, '..', 'public', `${page}.html`), 'utf8');
     assert.match(html, /<script defer src="\/_vercel\/insights\/script\.js"><\/script>/, page);
   }
 });
 
-test('the landing page keeps one h1, the sign-in form and sized, described images', () => {
+test('the homepage keeps one h1, two tabs with their panels and sized, described images', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'login.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'home.html'), 'utf8');
   assert.equal(html.match(/<h1[\s>]/g).length, 1);
-  for (const id of ['loginForm', 'identifier', 'password', 'loginBtn', 'msg', 'policy']) {
-    assert.match(html, new RegExp(`id="${id}"`), id);
-  }
+  assert.equal(html.match(/role="tab"/g).length, 2);
+  assert.equal(html.match(/role="tabpanel"/g).length, 2);
+  // Only the first panel shows before the script runs
+  assert.equal(html.match(/role="tabpanel"[^>]*\shidden/g).length, 1);
   const images = html.match(/<img[^>]*>/g);
-  assert.ok(images.length >= 3);
+  assert.ok(images.length >= 1);
   for (const img of images) {
     assert.match(img, /\salt="[^"]+"/, img);
     assert.match(img, /\swidth="\d+"/, img);
@@ -228,10 +232,20 @@ test('the landing page keeps one h1, the sign-in form and sized, described image
   }
 });
 
+test('the sign-in page keeps one h1 and the sign-in form', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'login.html'), 'utf8');
+  assert.equal(html.match(/<h1[\s>]/g).length, 1);
+  for (const id of ['loginForm', 'identifier', 'password', 'loginBtn', 'msg', 'policy']) {
+    assert.match(html, new RegExp(`id="${id}"`), id);
+  }
+});
+
 test('every page links the accessibility statement from the footer', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  for (const page of ['login', 'dashboard', 'setup', '404', 'accessibility', 'privacy']) {
+  for (const page of ['home', 'login', 'dashboard', 'setup', '404', 'accessibility', 'privacy']) {
     const html = fs.readFileSync(path.join(__dirname, '..', 'public', `${page}.html`), 'utf8');
     const footer = html.slice(html.indexOf('<footer class="site-footer">'));
     assert.match(footer, /<nav aria-label="About GPA Calculator">/, page);
