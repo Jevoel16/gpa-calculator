@@ -34,7 +34,11 @@ GPA Calculator lets students enter their grades each term, see their GPA update 
 
 <table>
 <tr>
-<td width="50%" align="center"><b>Welcome and sign in</b><br><a href="docs/images/login.png"><img src="docs/images/login.png" width="100%" alt="Welcome page with the headline, a New Term screenshot and the sign-in card with Google, GitHub and username/password options"></a></td>
+<td width="50%" align="center"><b>Homepage</b><br><a href="docs/images/home.png"><img src="docs/images/home.png" width="100%" alt="Homepage with the headline, the Overview and How to use it tabs, and a New Term screenshot"></a></td>
+<td width="50%" align="center"><b>How to use it</b><br><a href="docs/images/how-to.png"><img src="docs/images/how-to.png" width="100%" alt="How to use it tab with numbered steps, each beside a small example of its screen"></a></td>
+</tr>
+<tr>
+<td width="50%" align="center"><b>Sign in</b><br><a href="docs/images/login.png"><img src="docs/images/login.png" width="100%" alt="Sign-in page with Google, GitHub and username/password options"></a></td>
 <td width="50%" align="center"><b>New Term</b><br><a href="docs/images/hero.png"><img src="docs/images/hero.png" width="100%" alt="New Term view with courses, grades and the live GPA card"></a></td>
 </tr>
 <tr>
@@ -134,7 +138,7 @@ Settings come from `.env` (see [`.env.example`](.env.example)), or from **Projec
 
 ## Usage
 
-1. Open the site. The welcome page explains the steps below and holds the sign-in form. Sign in with Google or GitHub; the first time, choose a username and password.
+1. Open the site. The homepage's **How to use it** tab walks through the steps below (on a phone, it's under the menu button). Click **Sign in** and continue with Google or GitHub; the first time, choose a username and password.
 2. On **New Term**, type a term name and add courses with units and grades, or paste a semester copied from MyIIT and fill in the highlighted units. Click **Save record**.
 3. On **Cumulative**, tick the saved terms to include, add extra subjects if needed, then name and save the CGPA.
 4. On **History**, edit, copy or delete saved terms beside the grading scale. **Settings** holds your default grading system and password.
