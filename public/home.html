@@ -50,7 +50,7 @@
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <main class="landing" id="main" tabindex="-1">
-      <div class="notfound-top landing-top">
+      <div class="home-top">
         <a class="brand" href="/" aria-label="GPA Calculator">
           <span class="brand-mark">
             <svg viewBox="11 8 48 48" fill="currentColor" aria-hidden="true">
@@ -69,20 +69,38 @@
           </span>
           <span class="brand-name">GPA Calculator</span>
         </a>
-        <div class="landing-actions">
-          <div class="theme-picker" role="group" aria-label="Theme" data-theme-picker></div>
-          <a class="btn btn-ghost" href="/login">Sign in</a>
+        <button
+          type="button"
+          class="btn btn-ghost btn-icon home-menu-btn"
+          aria-expanded="false"
+          aria-controls="homeMenu"
+          aria-label="Menu"
+          title="Menu"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+        <div class="home-menu" id="homeMenu">
+          <div class="landing-actions">
+            <div class="theme-picker" role="group" aria-label="Theme" data-theme-picker></div>
+            <a class="btn btn-ghost" href="/login">Sign in</a>
+          </div>
+          <div class="home-tabs" role="tablist" aria-label="Homepage sections">
+            <button type="button" class="home-tab" id="overviewTab" role="tab" aria-selected="true">Overview</button>
+            <button type="button" class="home-tab" id="howTab" role="tab" aria-selected="false" tabindex="-1">
+              How to use it
+            </button>
+          </div>
         </div>
-      </div>
-
-      <div class="home-head">
         <h1>Your GPA, term by term, on the MSU-IIT scale</h1>
-        <div class="home-tabs" role="tablist" aria-label="Homepage sections">
-          <button type="button" class="home-tab" id="overviewTab" role="tab" aria-selected="true">Overview</button>
-          <button type="button" class="home-tab" id="howTab" role="tab" aria-selected="false" tabindex="-1">
-            How to use it
-          </button>
-        </div>
       </div>
 
       <div class="home-panels">

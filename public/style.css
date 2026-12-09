@@ -552,15 +552,41 @@ input[aria-invalid='true'] {
     0 12px 32px -8px rgba(30, 27, 75, 0.16);
 }
 
-.home-head {
-  padding-top: 48px;
+.home-top {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'brand actions'
+    'title title'
+    'tabs tabs';
+  align-items: center;
 }
-.home-head h1 {
+.home-top .brand {
+  grid-area: brand;
+  justify-self: start;
+  color: var(--text);
+  text-decoration: none;
+}
+.home-top h1 {
+  grid-area: title;
   max-width: 22ch;
+  margin-top: 48px;
   font-size: clamp(2rem, 1.4rem + 2.4vw, 3rem);
   line-height: 1.1;
 }
+/* On wide screens the menu box drops out of the layout and its parts sit in the grid */
+.home-menu {
+  display: contents;
+}
+.home-menu .landing-actions {
+  grid-area: actions;
+}
+.home-menu-btn {
+  display: none;
+}
 .home-tabs {
+  grid-area: tabs;
   display: flex;
   gap: 28px;
   margin-top: 32px;
@@ -846,8 +872,8 @@ input[aria-invalid='true'] {
 }
 
 @media (max-width: 900px) {
-  .home-head {
-    padding-top: 32px;
+  .home-top h1 {
+    margin-top: 32px;
   }
   .home-overview,
   .how-step {
@@ -861,6 +887,63 @@ input[aria-invalid='true'] {
 @media (max-width: 600px) {
   .landing {
     padding: 16px 16px 56px;
+  }
+  /* Phones: the theme picker, Sign in and the tabs fold into a menu under the hamburger */
+  .home-top {
+    grid-template-areas:
+      'brand toggle'
+      'title title';
+  }
+  .home-top .brand-name {
+    display: inline;
+  }
+  .home-top h1 {
+    margin-top: 24px;
+  }
+  .home-menu-btn {
+    display: inline-flex;
+    grid-area: toggle;
+  }
+  .home-menu {
+    position: absolute;
+    top: 52px;
+    right: 0;
+    left: 0;
+    z-index: 10;
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+  }
+  .home-menu.is-open {
+    display: flex;
+  }
+  .home-menu .landing-actions {
+    justify-content: space-between;
+  }
+  .home-tabs {
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    border-bottom: 0;
+    overflow: visible;
+  }
+  .home-tab {
+    height: 44px;
+    padding: 0 12px;
+    text-align: left;
+  }
+  .home-tab[aria-selected='true']::after {
+    inset: 10px auto 10px 0;
+    border-bottom: 0;
+    border-left: 3px solid var(--primary);
+    border-radius: 0 3px 3px 0;
   }
   .how-step {
     padding-left: 48px;
@@ -2249,6 +2332,7 @@ input[aria-invalid='true'] {
   .dialog,
   .landing-shot,
   .login-page .auth-card,
+  .home-menu,
   .how-step::before,
   .how-mock,
   .mock-btn,

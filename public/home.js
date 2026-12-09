@@ -12,7 +12,35 @@ function selectTab(index) {
   });
 }
 
-tabs.forEach((tab, i) => tab.addEventListener('click', () => selectTab(i)));
+// Phones only: the hamburger shows and hides the menu holding the tabs, theme picker and Sign in
+const menu = document.getElementById('homeMenu');
+const menuBtn = document.querySelector('.home-menu-btn');
+
+function setMenuOpen(open) {
+  menu.classList.toggle('is-open', open);
+  menuBtn.setAttribute('aria-expanded', String(open));
+}
+
+menuBtn.addEventListener('click', () => setMenuOpen(!menu.classList.contains('is-open')));
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !menu.classList.contains('is-open')) return;
+  setMenuOpen(false);
+  menuBtn.focus();
+});
+document.addEventListener('click', e => {
+  if (!menu.contains(e.target) && !menuBtn.contains(e.target)) setMenuOpen(false);
+});
+
+tabs.forEach((tab, i) =>
+  tab.addEventListener('click', () => {
+    selectTab(i);
+    // Picking a section closes the menu; focus goes back to the hamburger so it isn't lost
+    if (menu.classList.contains('is-open')) {
+      setMenuOpen(false);
+      menuBtn.focus();
+    }
+  })
+);
 
 // Arrow keys move between the tabs, as the ARIA tabs pattern expects
 document.querySelector('.home-tabs').addEventListener('keydown', e => {
