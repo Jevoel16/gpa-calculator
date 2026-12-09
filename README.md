@@ -34,7 +34,7 @@ GPA Calculator lets students enter their grades each term, see their GPA update 
 
 <table>
 <tr>
-<td width="50%" align="center"><b>Sign in</b><br><a href="docs/images/login.png"><img src="docs/images/login.png" width="100%" alt="Sign-in page with Google, GitHub and username/password options"></a></td>
+<td width="50%" align="center"><b>Welcome and sign in</b><br><a href="docs/images/login.png"><img src="docs/images/login.png" width="100%" alt="Welcome page with the headline, a New Term screenshot and the sign-in card with Google, GitHub and username/password options"></a></td>
 <td width="50%" align="center"><b>New Term</b><br><a href="docs/images/hero.png"><img src="docs/images/hero.png" width="100%" alt="New Term view with courses, grades and the live GPA card"></a></td>
 </tr>
 <tr>
@@ -55,7 +55,7 @@ GPA Calculator lets students enter their grades each term, see their GPA update 
 
 ## Features
 
-- Sign in with Google, GitHub, or a username and password.
+- Sign in with Google, GitHub, or a username and password. Grades stay private to your account ([what's stored](public/privacy.html)).
 - Live term GPA, units and course count as you type.
 - Paste a semester straight from MyIIT to fill in the term and courses.
 - Cumulative GPA from any saved terms plus extra subjects, saved as named records.
@@ -134,7 +134,7 @@ Settings come from `.env` (see [`.env.example`](.env.example)), or from **Projec
 
 ## Usage
 
-1. Sign in with Google or GitHub. The first time, choose a username and password.
+1. Open the site. The welcome page explains the steps below and holds the sign-in form. Sign in with Google or GitHub; the first time, choose a username and password.
 2. On **New Term**, type a term name and add courses with units and grades, or paste a semester copied from MyIIT and fill in the highlighted units. Click **Save record**.
 3. On **Cumulative**, tick the saved terms to include, add extra subjects if needed, then name and save the CGPA.
 4. On **History**, edit, copy or delete saved terms beside the grading scale. **Settings** holds your default grading system and password.
