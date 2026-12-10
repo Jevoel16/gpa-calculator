@@ -256,6 +256,18 @@
               >
                 Saved CGPA
               </button>
+              <button
+                type="button"
+                class="seg"
+                id="targetTab"
+                role="tab"
+                aria-selected="false"
+                aria-controls="targetPane"
+                data-pane="targetPane"
+                tabindex="-1"
+              >
+                Target
+              </button>
             </div>
             <p id="paneHint">Choose which terms to include.</p>
             <div class="scale-field">
@@ -307,6 +319,23 @@
                 </table>
               </div>
             </div>
+            <div id="targetPane" role="tabpanel" aria-labelledby="targetTab" class="hidden">
+              <div class="target-form">
+                <div id="targetPresetField">
+                  <label for="targetPreset">Goal</label>
+                  <select id="targetPreset"></select>
+                </div>
+                <div id="targetCgpaField">
+                  <label for="targetCgpa">Target CGPA</label>
+                  <input id="targetCgpa" type="text" inputmode="decimal" autocomplete="off" maxlength="6" />
+                </div>
+                <div>
+                  <label for="targetUnits">Units next term</label>
+                  <input id="targetUnits" type="number" min="1" max="60" step="0.5" inputmode="decimal" />
+                </div>
+              </div>
+              <div class="target-result" id="targetResult" aria-live="polite"></div>
+            </div>
             <div id="cgpaPane" role="tabpanel" aria-labelledby="cgpaTab" class="hidden">
               <div id="cgpaRecordsList" aria-busy="true">
                 <span class="sr-only">Loading your saved CGPA records…</span
@@ -341,6 +370,25 @@
           </div>
         </aside>
         <div class="history-main">
+          <!-- Hidden only once the history turns out to be empty, so the chart's space is reserved while it loads -->
+          <section class="card trend-card" id="trendCard" aria-labelledby="trendTitle">
+            <div class="card-head">
+              <div>
+                <h2 class="h-sm" id="trendTitle">GPA by term</h2>
+                <p id="trendScaleName"></p>
+              </div>
+              <div class="trend-legend" aria-hidden="true">
+                <span class="trend-key-term">Term GPA</span><span class="trend-key-cgpa">CGPA</span>
+              </div>
+              <div class="btn-row">
+                <button id="exportCsvBtn" type="button" class="btn btn-ghost btn-sm" disabled>Download CSV</button>
+                <button id="printBtn" type="button" class="btn btn-ghost btn-sm" disabled>Save as PDF</button>
+              </div>
+            </div>
+            <figure class="trend-chart" id="trendChart" aria-busy="true">
+              <span class="skeleton skeleton-chart" aria-hidden="true"><span class="pixel-loader"></span></span>
+            </figure>
+          </section>
           <h2 class="sr-only">Saved terms</h2>
           <div id="historyList" class="history-scroll" aria-busy="true">
             <span class="sr-only">Loading your saved terms…</span>
@@ -478,6 +526,9 @@
       </p>
     </footer>
 
+    <!-- Filled and shown only while printing the transcript; see printTranscript() -->
+    <article class="print-transcript" id="printTranscript"></article>
+
     <div class="toast-stack" id="toasts" aria-live="polite"></div>
 
     <!-- Replaces window.confirm(): matches the theme, traps focus and closes on Escape -->
@@ -499,6 +550,9 @@
     <script src="/cumulative-state.js"></script>
     <script src="/term-form-state.js"></script>
     <script src="/list-state.js"></script>
+    <script src="/transcript.js"></script>
+    <script src="/trend-chart.js"></script>
+    <script src="/target-gpa.js"></script>
     <script src="/dashboard.js"></script>
   </body>
 </html>

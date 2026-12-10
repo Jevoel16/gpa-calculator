@@ -39,6 +39,12 @@
         { limit: 3.0, tone: 'warning' },
         { limit: null, tone: 'danger' },
       ],
+      // Common PH Latin honors cut-offs, not one school's official rules; used by the target calculator
+      honors: [
+        { limit: 1.2, label: 'Summa cum laude' },
+        { limit: 1.45, label: 'Magna cum laude' },
+        { limit: 1.75, label: 'Cum laude' },
+      ],
     },
     {
       id: 'ph-1to5',
@@ -77,6 +83,11 @@
         { limit: 2.5, tone: 'primary' },
         { limit: 3.0, tone: 'warning' },
         { limit: null, tone: 'danger' },
+      ],
+      honors: [
+        { limit: 1.2, label: 'Summa cum laude' },
+        { limit: 1.45, label: 'Magna cum laude' },
+        { limit: 1.75, label: 'Cum laude' },
       ],
     },
     {

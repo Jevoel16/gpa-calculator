@@ -14,6 +14,8 @@ Common spellings are accepted and stored in the system's own form: `1` → `1.00
 
 Percentage grades are typed; the other systems use a dropdown. Each account has a default system (set in **Settings**), and every saved term remembers its own, so you can switch for a single term (for example after transferring schools). Switching a term keeps only the grades that mean the same on both systems. A CGPA only combines terms on one system, because there is no official conversion between schools.
 
+**Latin honors.** The target calculator offers honors goals on the two 1.00–5.00 systems: Summa cum laude 1.20 or better, Magna cum laude 1.45, Cum laude 1.75. These are common Philippine cut-offs. Schools often add rules, such as no failed or dropped subjects, that the calculator doesn't check.
+
 **Check your school's handbook.** The presets other than MSU-IIT follow common Philippine and US conventions, not one school's official rules. Labels and cut-offs differ between schools.
 
 ## Adding or fixing a system

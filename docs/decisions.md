@@ -57,3 +57,10 @@ Short notes on choices that aren't obvious from the code. Each entry: the proble
 - **Options:** PlanetScale, Railway MySQL, TiDB Cloud Starter.
 - **Choice:** TiDB Cloud Starter. It speaks MySQL, has a free tier with no card and a Singapore region.
 - **Trade-off:** it requires TLS, so the app has a `DB_SSL` switch, and local and deployed data live apart (see [DEPLOY.md](../DEPLOY.md)).
+
+## Transcript PDF through the print dialog
+
+- **Problem:** users want their transcript as a PDF.
+- **Options:** build the PDF on the server with `pdfkit`, build it in the browser with a library, print a transcript layout and let the browser save it.
+- **Choice:** a print stylesheet. **Save as PDF** fills a hidden transcript, marks the page as printing and opens the print dialog.
+- **Trade-off:** the user picks "Save as PDF" in the dialog themselves, and the page margins depend on the browser. In return there's no dependency, no new endpoint and nothing in the CSP to change.

@@ -13,6 +13,11 @@ const ListStatus = Lists.Status;
 const Calc = Cumulative.Status;
 let cumulative = Cumulative.initial; // changed only by dispatchCumulative()
 let cumulativeDone = Promise.resolve(); // settles when the latest calculation does
+const Transcript = window.Transcript;
+const TargetGpa = window.TargetGpa;
+let trendTranscript = []; // the History chart's data, redrawn on resize and scale change
+let trendWidth = 0; // width the chart was last drawn at; 0 while it still needs drawing
+let accountName = ''; // printed on the transcript
 
 const icons = {
   trash:
@@ -38,6 +43,7 @@ const paneHints = {
   termsPane: 'Choose which terms to include.',
   subjectsPane: "Add subjects that aren't part of a saved term.",
   cgpaPane: '',
+  targetPane: 'Measured from the terms and subjects you picked.',
 };
 
 const MIN_PASSWORD = 8;
@@ -169,6 +175,7 @@ async function apiList(path) {
 async function loadMe() {
   const me = await api('/api/auth/me', { method: 'GET' });
   const initial = (me.name || '?').trim().charAt(0).toUpperCase();
+  accountName = me.name;
   $('welcome').textContent = me.name;
   $('avatar').textContent = initial;
   $('settingsAvatar').textContent = initial;
@@ -492,6 +499,7 @@ function markMissingUnits(rows) {
 function renderHistory() {
   const container = $('historyList');
   const history = listRows(container, 'terms');
+  renderTrend(history);
   if (!history) return;
   if (!history.length) {
     container.innerHTML = `
@@ -550,6 +558,99 @@ function renderHistory() {
   container.appendChild(grid);
 }
 
+// history is null while the list loads or after it failed; the chart keeps its skeleton while loading
+function renderTrend(history) {
+  const failed = lists.terms.state.status === ListStatus.FAILED;
+  $('trendCard').classList.toggle('hidden', failed || (history !== null && !history.length));
+  $('exportCsvBtn').disabled = $('printBtn').disabled = !history || !history.length;
+  if (!history || !history.length) return;
+  trendTranscript = Transcript.buildTranscript(history);
+  $('trendChart').removeAttribute('aria-busy');
+  drawTrend();
+}
+
+// The chart follows the system picked in the scale panel, or the one with the most terms
+function drawTrend() {
+  if (!trendTranscript.length) return;
+  const chart = $('trendChart');
+  const group =
+    trendTranscript.find(g => g.scale.id === $('historyScale').value) ||
+    trendTranscript.reduce((a, b) => (b.terms.length > a.terms.length ? b : a));
+  $('trendScaleName').textContent = trendTranscript.length > 1 ? group.scale.name : '';
+  const graded = group.terms.filter(t => t.gpa !== null);
+  if (graded.length < 2) {
+    chart.innerHTML = '<p class="note trend-empty">Save a second term to see your trend.</p>';
+    return;
+  }
+  // Hidden views have no width; the ResizeObserver draws once the view shows
+  const width = chart.clientWidth;
+  trendWidth = width;
+  if (!width) return;
+  const format = v => formatGpa(v, group.scale);
+  const rows = graded
+    .map(
+      t => `<tr><th scope="row">${escapeHtml(t.termName)}</th><td>${format(t.gpa)}</td><td>${format(t.cgpa)}</td></tr>`
+    )
+    .join('');
+  chart.innerHTML =
+    window.TrendChart.trendChartSvg(group, width) +
+    `<table class="sr-only"><caption>GPA by term, oldest first</caption><thead><tr><th>Term</th><th>Term GPA</th><th>CGPA so far</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function savedTerms() {
+  return Transcript.buildTranscript(Lists.shownItems(lists.terms.state) || []);
+}
+
+function downloadCsv() {
+  // The byte order mark makes Excel read the file as UTF-8, so en dashes in term names survive
+  const blob = new Blob(['\ufeff', Transcript.transcriptCsv(savedTerms())], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `transcript-${new Date().toLocaleDateString('en-CA')}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// The browser's print dialog saves the PDF; the print stylesheet shows only this transcript
+function printTranscript() {
+  const transcript = savedTerms();
+  const printed = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  const groups = transcript.map(group => {
+    const format = v => (v === null ? '—' : formatGpa(v, group.scale));
+    const terms = group.terms
+      .map(t => {
+        const rows = t.courses
+          .map(
+            c =>
+              `<tr><td>${escapeHtml(c.code || '')}</td><td>${escapeHtml(c.name)}</td><td class="num">${escapeHtml(c.units ?? c.credits)}</td><td class="num">${escapeHtml(c.grade)}</td></tr>`
+          )
+          .join('');
+        return `
+          <table>
+            <caption><strong>${escapeHtml(t.termName)}</strong> <span>GPA ${format(t.gpa)} · CGPA ${format(t.cgpa)}</span></caption>
+            <thead><tr><th>Code</th><th>Course</th><th class="num">Units</th><th class="num">Grade</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>`;
+      })
+      .join('');
+    return `
+      <section>
+        <h2>${escapeHtml(group.scale.name)}</h2>
+        ${terms}
+        <p class="print-total">CGPA ${format(group.cgpa)} · ${group.creditedUnits} units</p>
+      </section>`;
+  });
+  $('printTranscript').innerHTML = `
+    <h1>Unofficial transcript</h1>
+    <p>${escapeHtml(accountName)} · Printed ${escapeHtml(printed)}</p>
+    ${groups.join('')}
+    <p class="print-note">Made with GPA Calculator (${escapeHtml(location.host)}). Not an official school record.</p>`;
+  document.body.classList.add('printing');
+  window.addEventListener('afterprint', () => document.body.classList.remove('printing'), { once: true });
+  window.print();
+}
+
 async function deleteRecord(id) {
   try {
     await api(`/api/gpa/${id}`, { method: 'DELETE' });
@@ -571,6 +672,7 @@ function setCumulativeScale(id) {
   cumulativeScaleId = (Scales.getScale(id) || Scales.getScale(defaultScaleId)).id;
   const scale = cumulativeScale();
   $('cumulativeScale').innerHTML = scaleOptionsHtml(scale.id);
+  renderTargetPresets(scale);
   $('additionalSubjectGrade').outerHTML = gradeControlHtml('', scale, 'id="additionalSubjectGrade" aria-label="Grade"');
   const before = additionalSubjects.length;
   additionalSubjects = additionalSubjects.filter(s => Scales.carryGrade(previousScale, scale, s.grade));
@@ -669,6 +771,78 @@ function displayAdditionalSubjects() {
   });
 }
 
+// Honors presets exist only on scales that define them; every scale can take a custom target
+function renderTargetPresets(scale) {
+  const honors = scale.honors || [];
+  $('targetPresetField').classList.toggle('hidden', !honors.length);
+  $('targetPreset').innerHTML =
+    honors
+      .map(h => `<option value="${h.limit}">${escapeHtml(h.label)} (${h.limit.toFixed(2)} or better)</option>`)
+      .join('') + '<option value="">Custom CGPA</option>';
+  syncTargetPreset();
+}
+
+function syncTargetPreset() {
+  const custom = !$('targetPreset').value;
+  $('targetCgpaField').classList.toggle('hidden', !custom);
+  renderTarget();
+}
+
+function renderTarget() {
+  const box = $('targetResult');
+  const scale = cumulativeScale();
+  const shown = Cumulative.shownResult(cumulative);
+  if (!shown || !(shown.gpaUnits > 0)) {
+    box.innerHTML = '<p class="note">Pick terms on Saved terms first. The target is measured from them.</p>';
+    return;
+  }
+  const preset = $('targetPreset').value;
+  const typed = $('targetCgpa').value.trim();
+  const unitsTyped = $('targetUnits').value.trim();
+  const now = `<p class="note-sm">Now: CGPA ${formatGpa(shown.cumulativeGpa, scale)} over ${shown.gpaUnits} graded units.</p>`;
+  if ((!preset && !typed) || !unitsTyped) {
+    box.innerHTML = `${now}<p class="note">Enter your target and next term's units.</p>`;
+    return;
+  }
+  const target = Number(preset || typed);
+  const nextUnits = Number(unitsTyped);
+  const result = TargetGpa.requiredAverage(scale, {
+    points: shown.totalGradePoints,
+    units: shown.gpaUnits,
+    target,
+    nextUnits,
+  });
+  if (!result) {
+    const { best, worst } = TargetGpa.gradeBounds(scale);
+    const places = scale.input === 'number' ? 0 : 2;
+    const [min, max] = [Math.min(best, worst), Math.max(best, worst)].map(v => v.toFixed(places));
+    box.innerHTML = `${now}<p class="note">Enter a target from ${min} to ${max} and units above 0.</p>`;
+    return;
+  }
+  const goal = target.toFixed(2);
+  const honorsNote = preset
+    ? '<p class="note-sm">Common Philippine cut-offs. Your school may use others or add rules, like no failed subjects.</p>'
+    : '';
+  let message;
+  switch (result.kind) {
+    case 'needs':
+      message = `<div class="target-number${toneClass(result.average, scale)}">${result.average.toFixed(2)}</div>
+        <p>Average ${result.average.toFixed(2)} or better over ${nextUnits} units next term to finish at ${goal} or better.</p>`;
+      break;
+    case 'unreachable':
+      message = `<div class="target-number tone-danger">Out of reach</div>
+        <p>You'd need ${result.average.toFixed(2)}, past the best grade, in a ${nextUnits}-unit term. More units next term or a later term can still get you there.</p>`;
+      break;
+    case 'secured':
+      message = `<div class="target-number tone-success">Already there</div>
+        <p>Whatever you get next term, your CGPA stays at ${goal} or better.</p>`;
+      break;
+    default:
+      throw new Error(`Unknown target result: ${result.kind}`);
+  }
+  box.innerHTML = now + message + honorsNote;
+}
+
 function setCumulativeValues(units, points, gpa) {
   $('totalUnitsDisplay').textContent = units;
   $('gradePointsDisplay').textContent = points;
@@ -697,6 +871,7 @@ function renderCumulative() {
   if (cumulative.status === Calc.CALCULATING) $('cumulativeStats').setAttribute('aria-busy', 'true');
   else $('cumulativeStats').removeAttribute('aria-busy');
   updateSaveRow();
+  renderTarget();
 }
 
 function dispatchCumulative(event) {
@@ -886,7 +1061,20 @@ function initializeEventListeners() {
   renderScalePanel(Scales.getScale(defaultScaleId));
   $('termScale').addEventListener('change', changeTermScale);
   $('cumulativeScale').addEventListener('change', e => setCumulativeScale(e.target.value));
-  $('historyScale').addEventListener('change', e => renderScalePanel(Scales.getScale(e.target.value)));
+  $('historyScale').addEventListener('change', e => {
+    renderScalePanel(Scales.getScale(e.target.value));
+    drawTrend();
+  });
+  renderTargetPresets(cumulativeScale());
+  $('targetPreset').addEventListener('change', syncTargetPreset);
+  $('targetCgpa').addEventListener('input', renderTarget);
+  $('targetUnits').addEventListener('input', renderTarget);
+  $('exportCsvBtn').addEventListener('click', downloadCsv);
+  $('printBtn').addEventListener('click', printTranscript);
+  new ResizeObserver(([entry]) => {
+    const width = entry.contentRect.width;
+    if (width && Math.round(width) !== Math.round(trendWidth)) drawTrend();
+  }).observe($('trendChart'));
   $('defaultScale').addEventListener('change', saveDefaultScale);
   $('addSubjectBtn').addEventListener('click', addAdditionalSubject);
   $('additionalSubjectName').addEventListener('keydown', e => {

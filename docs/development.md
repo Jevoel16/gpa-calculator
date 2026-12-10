@@ -73,6 +73,9 @@ The tests use Node's built-in test runner and need **no database** (they point a
 | `test/scales-api.test.js` | Routes with a stubbed database: account-default scale, saving on a percentage preset, an all-failing CGPA on a 4.0 scale, unknown scale ids, grades off the scale, edits keeping their scale, refusing mixed-scale CGPAs, the preferences endpoint |
 | `test/gpa.test.js` | Weighted GPA, `P` / `INC` / `DROP` rules, input validation limits, optional course code |
 | `test/myiit-paste.test.js` | Parsing MyIIT copies: term name, courses, grade normalising, spaced copies, ignoring ordinary text |
+| `test/transcript.test.js` | Terms in date order, grouped by grading system, the running CGPA, CSV rows, quote escaping and defused formulas |
+| `test/trend-chart.test.js` | The History chart: better grades drawn higher on both scale directions, ungraded terms left out, escaped term names |
+| `test/target-gpa.test.js` | The average needed next term: rounding toward the stricter side, unreachable and already-met targets, bad inputs, which scales carry honors cut-offs |
 | `test/cumulative-state.test.js` | The cumulative calculation machine: every allowed transition, stale and out-of-place answers ignored, when a CGPA can be saved |
 | `test/term-form-state.test.js` | The New Term form mode: every allowed transition, pastes that keep the mode, matching the edited record |
 | `test/list-state.test.js` | Loading a saved list: every allowed transition, reloads keeping the rows, stale answers ignored |
@@ -90,8 +93,8 @@ Run these with `npm run dev` before each commit that changes the UI:
 1. **Sign-in:** Google, GitHub, and username/password all reach the dashboard; a wrong password shows one generic error; an empty submit focuses the empty field.
 2. **Desktop layout (1440×900):** every tab fits the window with no page scrollbar; add 15+ courses and the course list scrolls inside its panel.
 3. **New Term:** the GPA updates while typing; **Save record** adds a History card. Pasting a MyIIT copy fills the term name and courses and highlights the units.
-4. **Cumulative:** ticking terms updates the totals; extra subjects are included; the name-and-save row shows only on **Saved terms**; a named CGPA saves, appears under **Saved CGPA** and can be deleted.
-5. **History:** the grading scale fills the height on the left; **Edit**, **Copy** and **Delete** work; Delete asks first and Escape cancels.
+4. **Cumulative:** ticking terms updates the totals; extra subjects are included; the name-and-save row shows only on **Saved terms**; a named CGPA saves, appears under **Saved CGPA** and can be deleted. On **Target**, an honors goal or a typed CGPA plus next term's units shows the average needed, and says when a goal is out of reach.
+5. **History:** the grading scale fills the height on the left; **Edit**, **Copy** and **Delete** work; Delete asks first and Escape cancels. The chart shows term GPA dots and the CGPA line with better grades higher, and follows the scale picked on the left. **Download CSV** saves one row per course; **Save as PDF** opens the print dialog on the transcript only, and Ctrl+P elsewhere still prints the page.
 6. **Navigation:** switching sections changes the URL; browser back/forward moves between sections.
 7. **Settings:** your username and email show; a wrong current password, a mismatched confirmation and a short password are rejected; a valid change shows a success toast, the new password signs in, and another browser's session is signed out.
 8. **Phone (375 px):** the bottom tab bar reaches every section, nothing hides behind it, no horizontal scroll.
