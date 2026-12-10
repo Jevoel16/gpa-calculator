@@ -1,0 +1,300 @@
+/* Dashboard pieces shared by several views: cards, stats, tables, empty states, skeletons and notes */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.card-head p {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.card-body {
+  padding: 20px;
+}
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  border-radius: 0 0 var(--radius) var(--radius);
+  flex-wrap: wrap;
+}
+
+.card-head h2.h-sm {
+  font-size: 15px;
+}
+.scale-field {
+  flex: none;
+  width: 220px;
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.stat {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.stat-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.stat-value {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+/* The delay keeps quick recalculations from flickering */
+.stat-grid[aria-busy='true'] .stat-value {
+  opacity: 0.55;
+  transition: opacity 0.2s 0.15s;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.table th:first-child {
+  border-top-left-radius: 10px;
+}
+.table th:last-child {
+  border-top-right-radius: 10px;
+}
+.table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  vertical-align: middle;
+}
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.table td input,
+.table td select {
+  height: 38px;
+}
+.table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.empty-row td {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 22px;
+}
+.empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--text-muted);
+}
+/* An empty, ruled transcript page stands in for the history before the first term */
+.transcript-sheet {
+  display: grid;
+  grid-template-columns: 1fr 48px 48px;
+  align-content: start;
+  gap: 0 12px;
+  width: 240px;
+  height: 128px;
+  margin: 0 auto 18px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 21px, var(--border) 21px 22px) 0 34px / 100% calc(100% - 34px)
+      no-repeat,
+    var(--surface);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--text-muted);
+}
+.transcript-sheet span + span {
+  text-align: right;
+}
+.empty-state .icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 16px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.empty-state .icon svg {
+  width: 26px;
+  height: 26px;
+}
+.empty-state h3 {
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.empty-state .btn {
+  margin-top: 16px;
+}
+.empty-state.is-error .icon {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* Skeletons reserve the space of the content they stand in for */
+.skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+}
+.skeleton-line {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--surface-3);
+}
+.skeleton-card {
+  min-height: 216px;
+}
+.skeleton-pick {
+  height: 62px;
+  border-radius: 12px;
+}
+.skeleton-row {
+  height: 52px;
+  margin-bottom: 8px;
+}
+.w-30 {
+  width: 30%;
+}
+.w-50 {
+  width: 50%;
+}
+.w-70 {
+  width: 70%;
+}
+.skeleton-line.lg {
+  height: 24px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton,
+  .skeleton-line {
+    animation: skeleton-pulse 1.4s ease-in-out infinite;
+  }
+}
+/* Three pixels that light up in turn while a list loads */
+.skeleton-pick,
+.skeleton-row,
+.skeleton-card {
+  position: relative;
+}
+.pixel-loader {
+  --pixel-off: color-mix(in srgb, var(--primary) 25%, transparent);
+  position: absolute;
+  right: 48px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  background: var(--primary);
+  box-shadow:
+    12px 0 var(--pixel-off),
+    24px 0 var(--pixel-off);
+  animation: pixel-step 0.9s steps(1) infinite;
+}
+.skeleton-card .pixel-loader {
+  top: auto;
+  bottom: 24px;
+  left: 20px;
+  right: auto;
+}
+/* Slower, not stopped, so a reduced-motion user still sees it is busy */
+@media (prefers-reduced-motion: reduce) {
+  .pixel-loader {
+    animation-duration: 2.7s;
+  }
+}
+@keyframes pixel-step {
+  0% {
+    background: var(--primary);
+    box-shadow:
+      12px 0 var(--pixel-off),
+      24px 0 var(--pixel-off);
+  }
+  33% {
+    background: var(--pixel-off);
+    box-shadow:
+      12px 0 var(--primary),
+      24px 0 var(--pixel-off);
+  }
+  66% {
+    background: var(--pixel-off);
+    box-shadow:
+      12px 0 var(--pixel-off),
+      24px 0 var(--primary);
+  }
+}
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.note {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.note-sm {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.btn-row {
+  display: flex;
+  gap: 8px;
+}
+.table-wrap.spaced {
+  margin-top: 16px;
+}
+.col-action {
+  width: 48px;
+}
+@media (max-width: 640px) {
+  .stat-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .scale-field {
+    width: 100%;
+  }
+}

@@ -1,0 +1,147 @@
+/* Sign-in and setup pages */
+.auth-page {
+  min-height: 100vh;
+}
+.auth-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 24px 32px;
+}
+.auth-panel .topbar {
+  display: flex;
+  justify-content: flex-end;
+}
+.auth-card {
+  margin: auto;
+  width: 100%;
+  max-width: 360px;
+  padding: 24px 0 48px;
+}
+.auth-card > .brand-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  margin: 0 auto 16px;
+}
+.auth-card > .brand-mark svg {
+  width: 28px;
+  height: 28px;
+}
+.auth-card h1 {
+  font-size: 22px;
+  text-align: center;
+  margin-bottom: 24px;
+}
+.auth-card .lead {
+  color: var(--text-muted);
+  font-size: 14px;
+  text-align: center;
+  margin: -16px 0 24px;
+}
+.oauth-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.google-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    transform 0.05s;
+}
+.google-btn:hover {
+  border-color: var(--primary);
+}
+.google-btn:focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: var(--ring);
+}
+.google-btn:active {
+  transform: translateY(1px);
+}
+.google-btn svg {
+  width: 18px;
+  height: 18px;
+}
+.auth-hint {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.auth-hint + .auth-hint {
+  margin-top: 6px;
+}
+.auth-hint:empty {
+  display: none;
+}
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.auth-account {
+  margin: -12px 0 24px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.auth-account:empty {
+  display: none;
+}
+.login-page {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 45px);
+  padding-bottom: 24px;
+}
+.login-page .auth-card {
+  max-width: 420px;
+  margin: auto;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.auth-hint a {
+  color: var(--text);
+}
+@media (max-width: 600px) {
+  /* Phones keep the bottom padding .landing gives them in base.css */
+  .login-page {
+    padding-bottom: 56px;
+  }
+  .login-page .auth-card {
+    padding: 20px;
+  }
+}
+@media (max-width: 640px) {
+  .auth-panel {
+    padding: 16px;
+  }
+}

@@ -1,0 +1,282 @@
+/* History view: grading scale panel, trend chart, term cards and the printed transcript */
+.scale-panel-select {
+  margin-bottom: 8px;
+  height: 38px;
+}
+@media (min-width: 961px) and (min-height: 700px) {
+  .app-main .view-history {
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  /* The scale fills the view's height; only the term cards scroll */
+  .view-history .scale-panel {
+    position: static;
+    overflow-y: auto;
+  }
+  .history-main {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .history-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px;
+    margin: -4px;
+  }
+}
+/* History: the grading scale sits to the left of the saved terms, always open */
+.view-history {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.scale-panel {
+  position: sticky;
+  top: 88px;
+}
+.scale-panel .card-body {
+  padding-top: 10px;
+  padding-bottom: 12px;
+}
+.scale-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.scale-list div {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+}
+.scale-list span:last-child {
+  color: var(--text-muted);
+}
+/* GPA by term: better is always up, term dots take their grade-band colour */
+.trend-card {
+  flex: none;
+  margin-bottom: 16px;
+}
+.trend-card .card-head {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+.trend-card .card-head > div:first-child {
+  margin-right: auto;
+}
+.trend-legend {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.trend-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.trend-key-term::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+.trend-key-cgpa::before {
+  content: '';
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+.trend-chart {
+  position: relative;
+  height: 180px;
+  margin: 12px 20px 16px;
+}
+/* Width from CSS, not the drawn size, so the chart can shrink and the ResizeObserver redraws it */
+.trend-chart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.skeleton-chart {
+  height: 100%;
+}
+.trend-empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+.trend-grid line {
+  stroke: var(--border);
+}
+.trend-grid text,
+.trend-labels text {
+  fill: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.trend-cgpa,
+.trend-term {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.trend-cgpa {
+  stroke: var(--primary);
+  stroke-width: 2.5;
+}
+.trend-term {
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+/* Zero specificity, so a dot's tone-* colour from base.css still wins */
+:where(.trend-dot) {
+  color: var(--text-muted);
+}
+.trend-dot {
+  fill: currentColor;
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.history-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+.term-card {
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  gap: 14px;
+  transition:
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+.term-card:hover {
+  box-shadow: var(--shadow-lg);
+  border-color: var(--border-strong);
+}
+.term-card-top .chip {
+  flex: none;
+  white-space: nowrap;
+}
+.term-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.term-card h3 {
+  font-size: 16px;
+}
+.term-card .date {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.term-card .gpa-pill {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.term-card .meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+.term-card .actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+.term-card .actions .btn {
+  flex: 1;
+  padding: 0 10px;
+}
+@media (max-width: 960px) {
+  .app-main .view-history {
+    grid-template-columns: 1fr;
+  }
+  .view-history .scale-panel {
+    position: static;
+    order: 1;
+  }
+}
+/* Transcript print: shown only while printTranscript() runs, so Ctrl+P elsewhere prints the page as usual */
+.print-transcript {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 16mm;
+  }
+  body.printing {
+    background: #fff;
+    color: #000;
+  }
+  body.printing > :not(.print-transcript) {
+    display: none !important;
+  }
+  body.printing .print-transcript {
+    display: block;
+    color: #000;
+    font-size: 10.5pt;
+  }
+  .print-transcript h1 {
+    font-size: 18pt;
+  }
+  .print-transcript h2 {
+    font-size: 13pt;
+    margin: 18pt 0 8pt;
+  }
+  .print-transcript table {
+    width: 100%;
+    margin-bottom: 12pt;
+    border-collapse: collapse;
+    break-inside: avoid;
+    table-layout: fixed;
+  }
+  /* Fixed widths so every term's columns line up down the page */
+  .print-transcript th:first-child {
+    width: 16%;
+  }
+  .print-transcript th.num {
+    width: 12%;
+  }
+  .print-transcript caption {
+    text-align: left;
+    padding-bottom: 4pt;
+  }
+  .print-transcript caption span {
+    float: right;
+  }
+  .print-transcript th,
+  .print-transcript td {
+    padding: 3pt 6pt 3pt 0;
+    border-bottom: 1px solid #ccc;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+  .print-transcript .num {
+    text-align: right;
+  }
+  .print-total {
+    font-weight: 700;
+  }
+  .print-note {
+    margin-top: 18pt;
+    font-size: 9pt;
+    color: #444;
+  }
+}

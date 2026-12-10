@@ -21,7 +21,14 @@ Short notes on choices that aren't obvious from the code. Each entry: the proble
 - **Problem:** the UI is a sign-in page, a setup page and one dashboard.
 - **Options:** React or Vue with a bundler, plain files in `public/`.
 - **Choice:** plain files served by Express, with no build step.
-- **Trade-off:** `dashboard.js` renders by hand and is getting long. There's nothing to build or upgrade, and Vercel serves `public/` straight from its CDN.
+- **Trade-off:** the dashboard renders by hand. There's nothing to build or upgrade, and Vercel serves `public/` straight from its CDN.
+
+## Dashboard split into ES modules, styles into one file per page
+
+- **Problem:** `dashboard.js` (1,200 lines) and `style.css` (2,600 lines) held every view, so a change to one view meant reading all of them.
+- **Options:** a bundler, several classic scripts sharing globals, native ES modules.
+- **Choice:** native ES modules. `dashboard.js` imports one module per view from `app/` and wires them together; each module imports only what it uses. Styles split into `css/base.css` for every page plus one file per page or dashboard view.
+- **Trade-off:** the dashboard now loads 7 stylesheets instead of 1, and its own code as 10 modules instead of 1 script. They're small, served over HTTP/2 and revalidated rather than downloaded again. Still no build step.
 
 ## Password hashing with Node's `scrypt`
 

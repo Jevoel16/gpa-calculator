@@ -4,7 +4,7 @@ Each machine has one `status` field, one transition function and tests for every
 
 ## Cumulative GPA calculation
 
-Owner: [`public/cumulative-state.js`](../public/cumulative-state.js), used by `public/dashboard.js` through `dispatchCumulative()`. Tests: `test/cumulative-state.test.js`.
+Owner: [`public/cumulative-state.js`](../public/cumulative-state.js), used by `public/app/cumulative.js` through `dispatchCumulative()`. Tests: `test/cumulative-state.test.js`.
 
 The Cumulative view asks the server for a CGPA every time the selection changes. The machine keeps track of which answer is current, so a slow older answer never overwrites a newer one and a save always uses the selection on screen.
 
@@ -31,7 +31,7 @@ What must stay true:
 
 ## New Term form mode
 
-Owner: [`public/term-form-state.js`](../public/term-form-state.js), used by `public/dashboard.js` through `dispatchTermForm()`. Tests: `test/term-form-state.test.js`.
+Owner: [`public/term-form-state.js`](../public/term-form-state.js), used by `public/app/term.js` through `dispatchTermForm()`. Tests: `test/term-form-state.test.js`.
 
 The mode decides what **Save** does: create a new term or update the one being edited. The form fields themselves stay in the DOM.
 
@@ -57,7 +57,7 @@ What must stay true:
 
 ## Saved lists
 
-Owner: [`public/list-state.js`](../public/list-state.js), used by `public/dashboard.js` through `loadList()` and `dispatchList()`. Tests: `test/list-state.test.js`.
+Owner: [`public/list-state.js`](../public/list-state.js), used by `public/app/lists.js` through `loadList()` and `dispatchList()`. Tests: `test/list-state.test.js`.
 
 One machine per list: `terms` (drawn in History and in the Cumulative term picker) and `cgpa` (the Saved CGPA tab). `listRows()` draws the skeleton or the error and hands the rows to the list's own renderer.
 

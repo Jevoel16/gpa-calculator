@@ -1,0 +1,75 @@
+/* Accessibility, privacy and 404 pages */
+.notfound-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 24px 32px;
+}
+.doc-page {
+  min-height: 100vh;
+  padding: 24px 32px;
+}
+.doc {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 40px 0 56px;
+}
+.doc h1 {
+  font-size: clamp(30px, 5vw, 40px);
+  letter-spacing: -0.02em;
+  margin: 0 0 12px;
+  text-wrap: balance;
+}
+.doc h2 {
+  font-size: 20px;
+  margin: 36px 0 10px;
+}
+.doc p,
+.doc li {
+  text-wrap: pretty;
+}
+.doc .lead {
+  color: var(--text-muted);
+  font-size: 17px;
+}
+.doc ul {
+  padding-left: 20px;
+}
+.doc li + li {
+  margin-top: 6px;
+}
+.notfound-card {
+  margin: auto;
+  width: 100%;
+  max-width: 440px;
+  text-align: center;
+  padding: 48px 0;
+}
+.notfound-code {
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  margin-bottom: 12px;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.notfound-card .lead {
+  color: var(--text-muted);
+  margin: 10px 0 28px;
+}
+.notfound-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+@media (max-width: 640px) {
+  .notfound-page,
+  .doc-page {
+    padding: 20px 16px;
+  }
+  .notfound-code {
+    font-size: 72px;
+  }
+}

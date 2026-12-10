@@ -1,0 +1,161 @@
+/* New Term view */
+.layout-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+.stack {
+  display: grid;
+  gap: 20px;
+}
+.term-name-field {
+  flex: 1;
+  min-width: 200px;
+  max-width: 320px;
+}
+@media (min-width: 961px) and (min-height: 700px) {
+  .view.layout-split {
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .side-col {
+    min-height: 0;
+    overflow-y: auto;
+    align-content: start;
+  }
+}
+.gpa-hero {
+  padding: 22px;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--primary-text);
+  box-shadow: var(--shadow);
+}
+.gpa-hero .stat-label {
+  color: inherit;
+  opacity: 0.85;
+}
+.gpa-hero .gpa-number {
+  font-size: 48px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin: 6px 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+.gpa-hero .gpa-sub {
+  font-size: 13px;
+  opacity: 0.85;
+}
+.gpa-hero .stat-grid {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 18px;
+}
+.gpa-hero .stat {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  border-color: color-mix(in srgb, currentColor 18%, transparent);
+  padding: 12px;
+}
+/* The stat boxes sit on a lighter tint, so their labels need full opacity to pass AA */
+.gpa-hero .stat .stat-label {
+  opacity: 1;
+}
+.gpa-hero .stat-value {
+  font-size: 20px;
+}
+.course-table td:first-child {
+  padding-left: 0;
+}
+.course-table td:last-child {
+  padding-right: 0;
+  width: 48px;
+}
+.course-table th:first-child {
+  padding-left: 12px;
+}
+.course-table .col-code {
+  width: 116px;
+}
+
+.course-row-index {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  width: 28px;
+  text-align: center;
+}
+.calc-msg {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.add-row-btn {
+  margin-top: 14px;
+}
+.col-index {
+  width: 28px;
+}
+.col-units {
+  width: 120px;
+}
+.col-grade {
+  width: 150px;
+}
+.editing-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+  color: var(--warning);
+  font-size: 14px;
+  font-weight: 600;
+}
+@media (max-width: 960px) {
+  .layout-split {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .term-name-field {
+    max-width: none;
+    min-width: 0;
+    flex-basis: 100%;
+  }
+  .course-table thead {
+    display: none;
+  }
+  .course-table,
+  .course-table tbody,
+  .course-table tr,
+  .course-table td {
+    display: block;
+    width: 100%;
+  }
+  .course-table tr {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr) 42px;
+    gap: 8px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .course-table td {
+    padding: 0 !important;
+    border: 0;
+  }
+  .course-table td:last-child {
+    width: auto;
+  }
+  .course-table td.course-row-index {
+    display: none;
+  }
+  .course-table td.col-code {
+    width: auto;
+  }
+  /* Row 1: code + course name; row 2: units, grade, remove */
+  .course-table td:nth-child(3) {
+    grid-column: 2 / -1;
+  }
+}

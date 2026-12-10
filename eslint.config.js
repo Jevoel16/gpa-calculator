@@ -16,4 +16,9 @@ module.exports = [
     files: ['public/**/*.js'],
     languageOptions: { sourceType: 'script', globals: { ...globals.browser, module: 'readonly' } },
   },
+  // The dashboard is ES modules: dashboard.js imports each view from app/
+  {
+    files: ['public/dashboard.js', 'public/app/**/*.js'],
+    languageOptions: { sourceType: 'module', globals: { ...globals.browser } },
+  },
 ];

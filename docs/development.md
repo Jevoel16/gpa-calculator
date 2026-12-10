@@ -28,7 +28,18 @@ gpa-calculator/
 │   ├── setup.js           # Setup form logic
 │   ├── 404.html           # Not-found page
 │   ├── dashboard.html     # Main app: header tabs, New Term, Cumulative, History, Settings
-│   ├── dashboard.js       # Dashboard logic
+│   ├── dashboard.js       # Dashboard entry: wires the views in app/ together and loads the page
+│   ├── app/               # Dashboard ES modules
+│   │   ├── shared.js      # DOM lookup, escaping, toasts, confirm dialog, API calls, scale formatting
+│   │   ├── nav.js         # Switching views by the URL hash
+│   │   ├── lists.js       # Loading the saved terms and saved CGPA lists
+│   │   ├── term.js        # New Term view
+│   │   ├── cumulative.js  # Cumulative view: term picker, extra subjects, CGPA calculation and saving
+│   │   ├── target.js      # Cumulative view's Target tab
+│   │   ├── saved-cgpa.js  # Cumulative view's Saved CGPA tab
+│   │   ├── history.js     # History view: scale panel, trend chart, term cards, CSV and PDF transcript
+│   │   └── settings.js    # Settings view and the signed-in account
+│   ├── css/               # Styles: base.css on every page, then one file per page or dashboard view
 │   ├── grading-scales.js  # Grading systems as data + GPA math, shared by the server and dashboard
 │   ├── myiit-paste.js     # Parses grades copied from MyIIT (also used by the tests)
 │   ├── cumulative-state.js # State machine for the Cumulative view's calculation
@@ -44,8 +55,7 @@ gpa-calculator/
 │   ├── logo.svg           # Vector logo and modern favicon
 │   ├── manifest.webmanifest # Install-to-home-screen metadata
 │   ├── og-image.png       # 1200×630 social share image
-│   ├── llms.txt           # Plain-language summary for AI crawlers
-│   └── style.css          # Design system, no-scroll desktop layout, mobile bottom bar
+│   └── llms.txt           # Plain-language summary for AI crawlers
 ├── routes/
 │   ├── auth.js            # OAuth, password sign-in, setup, change password, session routes
 │   └── gpa.js             # GPA and CGPA routes
