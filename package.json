@@ -14,6 +14,7 @@
     "test": "node --test --test-force-exit",
     "db:setup": "node scripts/setup-db.js",
     "db:import": "node scripts/import-terms.js",
+    "db:seed-demo": "node --env-file-if-exists=.env.local scripts/seed-demo.js",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

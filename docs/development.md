@@ -54,7 +54,8 @@ gpa-calculator/
 │   └── users.js           # Sign-in policy, account linking, passwords, setup, preferences
 ├── scripts/
 │   ├── setup-db.js        # Creates/upgrades the tables (npm run db:setup)
-│   └── import-terms.js    # Copies terms from an old mysqldump (npm run db:import)
+│   ├── import-terms.js    # Copies terms from an old mysqldump (npm run db:import)
+│   └── seed-demo.js       # Resets the local demo account for screenshots (npm run db:seed-demo)
 ├── test/                  # Automated tests (npm test), no database needed
 ├── server.js              # Express app, security headers, robots.txt and sitemap.xml
 ├── LICENSE                # Sprucetrap Source-Available License 1.1
@@ -75,6 +76,7 @@ The tests use Node's built-in test runner and need **no database** (they point a
 | `test/grading-scales.test.js` | Scale lookup, grade normalising (`1` → `1.00`, `drp` → `DROP`), weighted GPA, credit-only grades, standings, every preset (well-formed data, points, percentage range, conditional and NP grades) and which grades carry over when a term switches systems |
 | `test/scales-api.test.js` | Routes with a stubbed database: account-default scale, saving on a percentage preset, an all-failing CGPA on a 4.0 scale, unknown scale ids, grades off the scale, edits keeping their scale, refusing mixed-scale CGPAs, the preferences endpoint |
 | `test/gpa.test.js` | Weighted GPA, `P` / `INC` / `DROP` rules, input validation limits, optional course code |
+| `test/seed-demo.test.js` | The demo seed writes only to `gpa_app_dev`, and its sample terms pass the same checks as saved ones |
 | `test/myiit-paste.test.js` | Parsing MyIIT copies: term name, courses, grade normalising, spaced copies, ignoring ordinary text |
 | `test/transcript.test.js` | Terms in date order, grouped by grading system, the running CGPA, CSV rows, quote escaping and defused formulas |
 | `test/trend-chart.test.js` | The History chart: better grades drawn higher on both scale directions, ungraded terms left out, escaped term names |

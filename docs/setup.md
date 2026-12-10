@@ -101,6 +101,18 @@ Existing users who sign in with a provider that has the same email are linked au
 npm run db:import -- path/to/gpa_app_gpa_records.sql --from-user 3 --to-email you@g.msuiit.edu.ph --dry-run
 ```
 
+## Demo account for screenshots
+
+`scripts/seed-demo.js` creates (or resets) a `demo` account in the local `gpa_app_dev` database with five sample MSU-IIT terms and one saved CGPA, so README screenshots look the same every time. It refuses to run against any other database. It isn't linked from the app or used on the deployed site.
+
+Run it from Git Bash (PowerShell and cmd drop the empty `DATABASE_URL`, which lets the production URL from `.env` back in):
+
+```bash
+DATABASE_URL= DB_SSL=false DB_NAME=gpa_app_dev npm run db:seed-demo
+```
+
+Each run sets a new random password and writes the sign-in details to the git-ignored `.claude/demo-account.txt`.
+
 ## Common problems
 
 | Problem | Fix |
