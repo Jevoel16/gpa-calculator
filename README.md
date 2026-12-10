@@ -86,12 +86,13 @@ The reasons behind the main technical choices are in [docs/decisions.md](docs/de
 ```mermaid
 flowchart LR
   Browser[Browser: public/ pages] --> API[Express routes]
-  API --> DB[(MySQL / TiDB)]
+  API --> Services[Services]
+  Services --> DB[(MySQL / TiDB)]
   API --> Google[Google OAuth]
   API --> GitHub[GitHub OAuth]
 ```
 
-Pages in `public/` call the JSON API in `routes/`; sessions, rate-limit counters and saved terms live in MySQL.
+Pages in `public/` call the JSON API in `routes/`, which hands the rules and queries to `services/`. Sessions, rate-limit counters and saved terms live in MySQL.
 
 ## Getting Started
 
@@ -159,6 +160,7 @@ lib/          Grading-scale lookup, APP_URL, password hashing, rate limiting
 middleware/   Session guard
 public/       Pages, styles, client scripts, icons and fonts
 routes/       Auth and GPA API routes
+services/     GPA maths, account rules and their queries
 scripts/      Database setup and import
 test/         Automated tests (no database needed)
 server.js     Express app and security headers
