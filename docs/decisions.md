@@ -1,0 +1,59 @@
+# Decisions
+
+Short notes on choices that aren't obvious from the code. Each entry: the problem, what I considered, what I picked and what it costs.
+
+## Sessions stored in MySQL
+
+- **Problem:** Vercel runs the app as serverless functions, so each request can land on a different instance with its own memory.
+- **Options:** JWTs in a cookie, express-session with the memory store, express-session with a MySQL store.
+- **Choice:** express-session with `express-mysql-session`, reusing the app's pool. Tests use the memory store since they have no database.
+- **Trade-off:** every request reads a session row. In return, sessions can be revoked on the server, which a password change needs to sign out other devices. JWTs can't do that without a blocklist.
+
+## `express-mysql-session` forced onto the app's `mysql2`
+
+- **Problem:** `express-mysql-session` pins an older `mysql2` that `npm audit` flags.
+- **Options:** wait for an upstream release, switch session stores, add an npm `overrides` entry.
+- **Choice:** `overrides` makes it use the same `mysql2` as the app.
+- **Trade-off:** the store runs on a `mysql2` version it wasn't released with. The session tests and the live site cover it, and the override can go once upstream catches up.
+
+## Plain HTML, CSS and JS, no framework
+
+- **Problem:** the UI is a sign-in page, a setup page and one dashboard.
+- **Options:** React or Vue with a bundler, plain files in `public/`.
+- **Choice:** plain files served by Express, with no build step.
+- **Trade-off:** `dashboard.js` renders by hand and is getting long. There's nothing to build or upgrade, and Vercel serves `public/` straight from its CDN.
+
+## Password hashing with Node's `scrypt`
+
+- **Problem:** username and password accounts need a slow password hash.
+- **Options:** `bcrypt` (native addon), `argon2` (native addon), `crypto.scrypt` (built in).
+- **Choice:** `crypto.scrypt` with a random salt, stored as `scrypt$<salt>$<hash>` so the scheme can change later.
+- **Trade-off:** scrypt is less familiar to reviewers than bcrypt, but it needs no dependency and no native build on Vercel.
+
+## Rate limits counted in MySQL
+
+- **Problem:** failed sign-ins and OAuth starts need a limit that holds across serverless instances.
+- **Options:** an in-memory counter, Redis, a MySQL table.
+- **Choice:** a MySQL table created on first use, falling back to memory if the database is unreachable.
+- **Trade-off:** one extra query per attempt. It avoids adding Redis just for a counter.
+
+## CSRF guard by checking `Origin`
+
+- **Problem:** state-changing API calls need CSRF protection.
+- **Options:** a token library such as `csurf`, a hand-made token, checking `Origin` (or `Referer`) on top of `sameSite` cookies.
+- **Choice:** `middleware/same-origin.js` refuses POST, PUT and DELETE requests from another origin, or with neither header.
+- **Trade-off:** it relies on browsers sending `Origin`, which all current ones do on `fetch`. No tokens to thread through every form.
+
+## State machines as plain reducers
+
+- **Problem:** five flows (listed in [state-machines.md](state-machines.md)) had state spread over several flags.
+- **Options:** XState, plain `(state, event) => next` functions.
+- **Choice:** plain reducer functions with frozen status constants, each with its own tests.
+- **Trade-off:** no visualiser or devtools, but no dependency either, and each machine is under 100 lines.
+
+## TiDB for the deployed database
+
+- **Problem:** Vercel can't reach the MySQL server on my PC.
+- **Options:** PlanetScale, Railway MySQL, TiDB Cloud Starter.
+- **Choice:** TiDB Cloud Starter. It speaks MySQL, has a free tier with no card and a Singapore region.
+- **Trade-off:** it requires TLS, so the app has a `DB_SSL` switch, and local and deployed data live apart (see [DEPLOY.md](../DEPLOY.md)).
