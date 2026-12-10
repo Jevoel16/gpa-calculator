@@ -44,8 +44,8 @@ The reasons behind the main technical choices are in [docs/decisions.md](docs/de
 <td width="50%" align="center"><b>New Term</b><br><a href="docs/images/hero.png"><img src="docs/images/hero.png" width="100%" alt="New Term view with courses, grades and the live GPA card"></a></td>
 </tr>
 <tr>
-<td width="50%" align="center"><b>Cumulative GPA</b><br><a href="docs/images/cumulative.png"><img src="docs/images/cumulative.png" width="100%" alt="Cumulative view with saved terms ticked and the combined CGPA"></a></td>
-<td width="50%" align="center"><b>History</b><br><a href="docs/images/history.png"><img src="docs/images/history.png" width="100%" alt="History view with term cards, each GPA coloured by its grade band, and the grading scale on the left"></a></td>
+<td width="50%" align="center"><b>Cumulative GPA</b><br><a href="docs/images/cumulative.png"><img src="docs/images/cumulative.png" width="100%" alt="Cumulative view on the Target tab: a Magna cum laude goal with 21 units next term needs an average of 1.36"></a></td>
+<td width="50%" align="center"><b>History</b><br><a href="docs/images/history.png"><img src="docs/images/history.png" width="100%" alt="History view with a chart of term GPA and running CGPA above the term cards, each GPA coloured by its grade band, and the grading scale on the left"></a></td>
 </tr>
 <tr>
 <td width="50%" align="center"><b>Settings</b><br><a href="docs/images/settings.png"><img src="docs/images/settings.png" width="100%" alt="Settings view with account details and the change-password form"></a></td>
