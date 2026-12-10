@@ -65,8 +65,11 @@ The reasons behind the main technical choices are in [docs/decisions.md](docs/de
 - Live term GPA, units and course count as you type.
 - Paste a semester straight from MyIIT to fill in the term and courses.
 - Cumulative GPA from any saved terms plus extra subjects, saved as named records.
+- The average you need next term to reach a target CGPA or Latin honors.
 - Five grading systems, with a default per account and a choice per term ([details](docs/grading-systems.md)).
 - History of saved terms with academic standing, each GPA coloured by its grade band, plus edit, copy and delete.
+- A chart of each term's GPA and your running CGPA.
+- Your transcript as a CSV download or a PDF through the print dialog.
 - Works on phones, follows the device theme or a fixed light or dark one, and installs to your home screen.
 - Accessible: built to WCAG 2.2 AA, with Lighthouse Accessibility 100 and no axe violations on every page ([statement](public/accessibility.html), [how it is checked](docs/development.md#accessibility-checks)).
 
@@ -143,8 +146,8 @@ Settings come from `.env` (see [`.env.example`](.env.example)), or from **Projec
 
 1. Open the site. The homepage's **How to use it** tab walks through the steps below (on a phone, it's under the menu button). Click **Sign in** and continue with Google or GitHub; the first time, choose a username and password.
 2. On **New Term**, type a term name and add courses with units and grades, or paste a semester copied from MyIIT and fill in the highlighted units. Click **Save record**.
-3. On **Cumulative**, tick the saved terms to include, add extra subjects if needed, then name and save the CGPA.
-4. On **History**, edit, copy or delete saved terms beside the grading scale. **Settings** holds your default grading system and password.
+3. On **Cumulative**, tick the saved terms to include, add extra subjects if needed, then name and save the CGPA. The **Target** tab shows the average next term needs for a goal: pick Latin honors or type a CGPA, then enter next term's units.
+4. On **History**, follow your GPA term by term on the chart, and edit, copy or delete saved terms beside the grading scale. **Download CSV** and **Save as PDF** export the whole transcript. **Settings** holds your default grading system and password.
 
 The API is described in [docs/api.md](docs/api.md), and importing terms from an old database dump in [docs/setup.md](docs/setup.md#importing-terms-from-an-old-database-dump).
 

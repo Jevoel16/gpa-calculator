@@ -34,6 +34,9 @@ gpa-calculator/
 │   ├── cumulative-state.js # State machine for the Cumulative view's calculation
 │   ├── term-form-state.js # State machine for the New Term form's mode (new, copy, editing)
 │   ├── list-state.js      # State machine for loading the saved terms and saved CGPA lists
+│   ├── transcript.js      # Terms in date order per grading system, running CGPA and the CSV (also used by the tests)
+│   ├── trend-chart.js     # Draws the History chart as SVG
+│   ├── target-gpa.js      # Average needed next term for a target CGPA
 │   ├── darkmode.js        # Theme handling (follows the system until you choose)
 │   ├── fonts/             # Self-hosted Inter variable font and its OFL license
 │   ├── icons/             # App icons (192, 512, maskable, Apple touch icon)
