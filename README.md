@@ -185,6 +185,7 @@ The full tree, tests and manual checks are in [docs/development.md](docs/develop
 | `npm run format` | Format the code with Prettier (`format:check` only checks) |
 | `npm run db:setup` | Create or upgrade the tables |
 | `npm run db:import` | Import terms from an old `mysqldump` |
+| `npm run db:seed-demo` | Reset the local demo account used for screenshots ([how to run it](docs/setup.md#demo-account-for-screenshots)) |
 
 </details>
 
