@@ -1,99 +1,24 @@
 const crypto = require('crypto');
 const express = require('express');
 const { OAuth2Client } = require('google-auth-library');
-const pool = require('../db/db');
 const logError = require('../lib/log-error');
-const { hashPassword, verifyPassword } = require('../lib/password');
 const rateLimit = require('../lib/rate-limit');
 const APP_URL = require('../lib/app-url');
-const { resolveScale, getDefaultScaleId } = require('../lib/scales');
 const requireAuth = require('../middleware/auth');
-const Account = require('../lib/account-status');
 const Session = require('../lib/session-state');
+const Users = require('../services/users');
 
 const { SessionStatus, readSession } = Session;
+const { allowedDomains, allowExternal } = Users;
 
 const router = express.Router();
 
-const {
-  GOOGLE_CLIENT_ID,
-  GOOGLE_CLIENT_SECRET,
-  GITHUB_CLIENT_ID,
-  GITHUB_CLIENT_SECRET,
-  ALLOWED_EMAIL_DOMAINS = '',
-  ALLOW_EXTERNAL_EMAILS = 'true',
-} = process.env;
+const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET } = process.env;
 
 const GOOGLE_REDIRECT_URI = process.env.GOOGLE_REDIRECT_URI || `${APP_URL}/api/auth/google/callback`;
 const GITHUB_REDIRECT_URI = process.env.GITHUB_REDIRECT_URI || `${APP_URL}/api/auth/github/callback`;
 
-const allowedDomains = ALLOWED_EMAIL_DOMAINS.split(',')
-  .map(s => s.trim().toLowerCase())
-  .filter(Boolean);
-
-// When enabled, any verified Google account (e.g. @gmail.com) may sign in, not only school domains
-const allowExternal = ALLOW_EXTERNAL_EMAILS.toLowerCase() === 'true' || !allowedDomains.length;
-
 const client = new OAuth2Client(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI);
-
-function isAllowedAccount(payload) {
-  if (!payload || payload.email_verified !== true || !payload.email) return false;
-  if (allowExternal) return true;
-  const hd = String(payload.hd || '').toLowerCase();
-  const email = payload.email.toLowerCase();
-  return allowedDomains.includes(hd) && email.endsWith(`@${hd}`);
-}
-
-async function findOrCreateUser(payload) {
-  const email = payload.email.toLowerCase();
-
-  const [bySub] = await pool.query('SELECT id FROM users WHERE google_sub = ?', [payload.sub]);
-  if (bySub.length) return bySub[0].id;
-
-  // Link an existing account with the same email so its history is kept
-  const [byEmail] = await pool.query('SELECT id FROM users WHERE email = ?', [email]);
-  if (byEmail.length) {
-    await pool.query('UPDATE users SET google_sub = ? WHERE id = ?', [payload.sub, byEmail[0].id]);
-    return byEmail[0].id;
-  }
-
-  const name = (payload.name || email.split('@')[0]).slice(0, 100);
-  const [result] = await pool.query('INSERT INTO users (name, email, google_sub) VALUES (?, ?, ?)', [
-    name,
-    email,
-    payload.sub,
-  ]);
-  return result.insertId;
-}
-
-// GitHub has no hd claim, so the school domain is checked from the email itself
-function isAllowedEmail(email) {
-  if (allowExternal) return true;
-  const domain = email.toLowerCase().split('@')[1];
-  return allowedDomains.includes(domain);
-}
-
-async function findOrCreateGithubUser(ghUser, verifiedEmail) {
-  const email = verifiedEmail.toLowerCase();
-
-  const [byId] = await pool.query('SELECT id FROM users WHERE github_id = ?', [ghUser.id]);
-  if (byId.length) return byId[0].id;
-
-  // Link an existing (e.g. Google) account with the same verified email so its history is kept
-  const [byEmail] = await pool.query('SELECT id FROM users WHERE email = ?', [email]);
-  if (byEmail.length) {
-    await pool.query('UPDATE users SET github_id = ? WHERE id = ?', [ghUser.id, byEmail[0].id]);
-    return byEmail[0].id;
-  }
-
-  const name = (ghUser.name || ghUser.login).slice(0, 100);
-  const [result] = await pool.query('INSERT INTO users (name, email, github_id) VALUES (?, ?, ?)', [
-    name,
-    email,
-    ghUser.id,
-  ]);
-  return result.insertId;
-}
 
 // Fresh session against fixation; an unfinished setup only gets a short one
 function startSession(req, auth, cb) {
@@ -122,8 +47,7 @@ async function beginOAuth(req, res, authUrl) {
 
 // After OAuth: accounts still waiting for setup must finish it before they get a real session
 async function logIn(req, res, userId) {
-  const [rows] = await pool.query('SELECT status FROM users WHERE id = ?', [userId]);
-  const needsSetup = !rows.length || rows[0].status !== Account.AccountStatus.ACTIVE;
+  const needsSetup = await Users.needsSetup(userId);
   const auth = Session.transition(readSession(req.session), { type: needsSetup ? 'setupStarted' : 'signedIn', userId });
   startSession(req, auth, err => {
     if (err) {
@@ -170,9 +94,6 @@ function loginLimits(req, identifier) {
   ];
 }
 
-// Compared against when no account matches, so a wrong username takes as long as a wrong password
-let dummyHash = null;
-
 // Start Google sign-in
 router.get('/google', (req, res) => {
   const state = crypto.randomBytes(16).toString('hex');
@@ -207,11 +128,11 @@ router.get('/google/callback', async (req, res) => {
     });
     const payload = ticket.getPayload();
 
-    if (!isAllowedAccount(payload)) {
+    if (!Users.isAllowedGoogleAccount(payload)) {
       return res.redirect('/login?error=domain');
     }
 
-    const userId = await findOrCreateUser(payload);
+    const userId = await Users.findOrCreateGoogleUser(payload);
     await logIn(req, res, userId);
   } catch (err) {
     logError(req, err);
@@ -279,9 +200,9 @@ router.get('/github/callback', async (req, res) => {
     // Only a primary, verified email is trusted (it may be private on the profile)
     const primary = emails.find(e => e.primary && e.verified);
     if (!primary) return res.redirect('/login?error=email');
-    if (!isAllowedEmail(primary.email)) return res.redirect('/login?error=domain');
+    if (!Users.isAllowedEmail(primary.email)) return res.redirect('/login?error=domain');
 
-    const userId = await findOrCreateGithubUser(ghUser, primary.email);
+    const userId = await Users.findOrCreateGithubUser(ghUser, primary.email);
     await logIn(req, res, userId);
   } catch (err) {
     logError(req, err);
@@ -302,23 +223,15 @@ router.post('/login', async (req, res) => {
   const limits = loginLimits(req, identifier);
   if (await isThrottled(limits)) return res.status(429).json({ error: TOO_MANY });
 
-  const column = identifier.includes('@') ? 'email' : 'username';
-  const [rows] = await pool.query(`SELECT id, password_hash, status FROM users WHERE ${column} = ?`, [identifier]);
-  // Only active accounts have a password to check
-  const user = rows[0] && rows[0].status === Account.AccountStatus.ACTIVE ? rows[0] : null;
-
-  if (!user || !user.password_hash) {
-    dummyHash = dummyHash || (await hashPassword('not-a-real-password'));
-    await verifyPassword(password, dummyHash);
-  }
-  if (!user || !user.password_hash || !(await verifyPassword(password, user.password_hash))) {
+  const userId = await Users.checkPassword(identifier, password);
+  if (!userId) {
     await Promise.all(limits.map(l => rateLimit.recordFailure(l.key, LOGIN_WINDOW_MS)));
     return res.status(401).json({ error: 'Invalid username/email or password' });
   }
 
   // Only the account counts reset; the per-IP count keeps limiting spraying from that address
   await Promise.all([rateLimit.clear(limits[0].key), rateLimit.clear(limits[1].key)]);
-  startSession(req, Session.transition(readSession(req.session), { type: 'signedIn', userId: user.id }), err => {
+  startSession(req, Session.transition(readSession(req.session), { type: 'signedIn', userId }), err => {
     if (err) {
       logError(req, err);
       return res.status(500).json({ error: 'Server error' });
@@ -331,12 +244,10 @@ router.post('/login', async (req, res) => {
 router.get('/setup', async (req, res) => {
   const session = readSession(req.session);
   if (session.status !== SessionStatus.PENDING_SETUP) return res.status(401).json({ error: 'Unauthorized' });
-  const [rows] = await pool.query('SELECT name, email, status FROM users WHERE id = ?', [session.userId]);
+  const pending = await Users.getPendingSetup(session.userId);
   // An account already set up (say, in another tab) has nothing left to do here
-  if (!rows.length || rows[0].status !== Account.AccountStatus.PENDING_SETUP) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-  res.json({ name: rows[0].name, email: rows[0].email });
+  if (!pending) return res.status(401).json({ error: 'Unauthorized' });
+  res.json(pending);
 });
 
 router.post('/setup', async (req, res) => {
@@ -359,31 +270,12 @@ router.post('/setup', async (req, res) => {
     { key: `setup-ip|${req.ip}`, max: MAX_FAILED_PER_IP },
   ];
   if (await isThrottled(limits)) return res.status(429).json({ error: TOO_MANY });
-  const usernameTaken = async () => {
+  const result = await Users.completeSetup(userId, username, password);
+  if (result === Users.SetupResult.TAKEN) {
     await Promise.all(limits.map(l => rateLimit.recordFailure(l.key, LOGIN_WINDOW_MS)));
     return res.status(409).json({ error: 'That username is taken' });
-  };
-
-  const [taken] = await pool.query('SELECT id FROM users WHERE username = ? AND id <> ?', [username, userId]);
-  if (taken.length) return usernameTaken();
-
-  const [accounts] = await pool.query('SELECT status FROM users WHERE id = ?', [userId]);
-  const from = accounts.length ? accounts[0].status : null;
-  const to = Account.transition(from, { type: 'setupCompleted' });
-  if (!to) return res.status(409).json({ error: ALREADY_SET_UP });
-
-  let result;
-  try {
-    // The status guard makes a second setup racing this one change nothing
-    [result] = await pool.query(
-      'UPDATE users SET username = ?, password_hash = ?, status = ? WHERE id = ? AND status = ?',
-      [username.toLowerCase(), await hashPassword(password), to, userId, from]
-    );
-  } catch (err) {
-    if (err.code === 'ER_DUP_ENTRY') return usernameTaken();
-    throw err;
   }
-  if (!result.affectedRows) return res.status(409).json({ error: ALREADY_SET_UP });
+  if (result === Users.SetupResult.ALREADY_SET_UP) return res.status(409).json({ error: ALREADY_SET_UP });
 
   startSession(req, auth, err => {
     if (err) {
@@ -434,20 +326,15 @@ router.post('/password', async (req, res) => {
   const limit = { key: `password|${userId}`, max: MAX_FAILED_PER_ACCOUNT };
   if (await isThrottled([limit])) return res.status(429).json({ error: TOO_MANY });
 
-  const [rows] = await pool.query('SELECT password_hash FROM users WHERE id = ?', [userId]);
-  if (!rows.length) return res.status(401).json({ error: 'Unauthorized' });
-  if (!(await verifyPassword(currentPassword, rows[0].password_hash))) {
+  const matches = await Users.verifyCurrentPassword(userId, currentPassword);
+  if (matches === null) return res.status(401).json({ error: 'Unauthorized' });
+  if (!matches) {
     await rateLimit.recordFailure(limit.key, LOGIN_WINDOW_MS);
     return res.status(400).json({ error: 'Current password is incorrect' });
   }
 
   await rateLimit.clear(limit.key);
-  await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [await hashPassword(newPassword), userId]);
-  // Ends the account's other sessions; $.userId and $.pendingUserId catch ones saved before session.auth
-  await pool.query(
-    "DELETE FROM sessions WHERE session_id <> ? AND (JSON_EXTRACT(data, '$.auth.userId') = ? OR JSON_EXTRACT(data, '$.userId') = ? OR JSON_EXTRACT(data, '$.pendingUserId') = ?)",
-    [req.sessionID, userId, userId, userId]
-  );
+  await Users.setPassword(userId, newPassword, req.sessionID);
 
   startSession(req, auth, err => {
     if (err) {
@@ -459,17 +346,16 @@ router.post('/password', async (req, res) => {
 });
 
 router.get('/me', requireAuth, async (req, res) => {
-  const [rows] = await pool.query('SELECT id, name, email, username FROM users WHERE id = ?', [req.userId]);
-  if (!rows.length) return res.status(404).json({ error: 'Not found' });
-  res.json({ ...rows[0], defaultScale: await getDefaultScaleId(req.userId) });
+  const profile = await Users.getProfile(req.userId);
+  if (!profile) return res.status(404).json({ error: 'Not found' });
+  res.json(profile);
 });
 
 // Save account preferences; today only the default grading system for new terms
 router.put('/preferences', requireAuth, async (req, res) => {
-  const scale = await resolveScale(req.userId, req.body && req.body.defaultScale);
-  if (!scale) return res.status(400).json({ error: 'Unknown grading system' });
-  await pool.query('UPDATE users SET default_scale = ? WHERE id = ?', [scale.id, req.userId]);
-  res.json({ defaultScale: scale.id });
+  const defaultScale = await Users.setDefaultScale(req.userId, req.body && req.body.defaultScale);
+  if (!defaultScale) return res.status(400).json({ error: 'Unknown grading system' });
+  res.json({ defaultScale });
 });
 
 module.exports = router;

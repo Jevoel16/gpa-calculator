@@ -83,7 +83,7 @@ What must stay true:
 
 ## Account lifecycle
 
-Owner: [`lib/account-status.js`](../lib/account-status.js), stored in `users.status` (`ENUM('pending_setup', 'active')`), used by `routes/auth.js`. Tests: `test/account-status.test.js`, `test/account-setup.test.js`.
+Owner: [`lib/account-status.js`](../lib/account-status.js), stored in `users.status` (`ENUM('pending_setup', 'active')`), used by `services/users.js`. Tests: `test/account-status.test.js`, `test/account-setup.test.js`.
 
 An account made by a first Google or GitHub sign-in has no username or password yet. It can't sign in with a password or open the dashboard until setup is finished.
 

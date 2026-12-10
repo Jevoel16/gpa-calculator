@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 require('./helpers/env');
-const { sanitizeCourses, computeGpa, sumCourses } = require('../routes/gpa').helpers;
+const { sanitizeCourses, computeGpa, sumCourses } = require('../services/gpa');
 
 test('computes a units-weighted GPA', () => {
   const gpa = computeGpa([

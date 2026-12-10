@@ -1,7 +1,7 @@
 // Imports terms from an old gpa_records dump; usage and caveats in docs/setup.md
 const fs = require('fs');
 const pool = require('../db/db');
-const { sanitizeCourses, computeGpa } = require('../routes/gpa').helpers;
+const { sanitizeCourses, computeGpa } = require('../services/gpa');
 
 function parseArgs(argv) {
   const args = { file: null, fromUser: null, toEmail: null, dryRun: false };

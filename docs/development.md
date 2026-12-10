@@ -46,6 +46,9 @@ gpa-calculator/
 ├── routes/
 │   ├── auth.js            # OAuth, password sign-in, setup, change password, session routes
 │   └── gpa.js             # GPA and CGPA routes
+├── services/
+│   ├── gpa.js             # Term and CGPA validation, GPA maths and queries
+│   └── users.js           # Sign-in policy, account linking, passwords, setup, preferences
 ├── scripts/
 │   ├── setup-db.js        # Creates/upgrades the tables (npm run db:setup)
 │   └── import-terms.js    # Copies terms from an old mysqldump (npm run db:import)

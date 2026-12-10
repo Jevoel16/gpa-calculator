@@ -6,7 +6,7 @@ How the app covers each item of the security checklist. Numbers match the checkl
 | --- | --- | --- |
 | 1 | Admin routes | N/A: there are no admin routes or roles. |
 | 2 | Server-side access control | `middleware/auth.js` guards every private route; the UI hides nothing the server allows. |
-| 3 | Per-user data scoping | Every GPA query has `user_id = ?` with the signed-in user's id (`routes/gpa.js`). |
+| 3 | Per-user data scoping | Every GPA query has `user_id = ?` with the signed-in user's id (`services/gpa.js`). |
 | 4 | Verified email on sign-up | Accounts are created only from Google or GitHub sign-ins with a verified email (GitHub: the primary verified one). There is no email/password sign-up. |
 | 5 | Hashed passwords | scrypt with a per-user salt, compared in constant time (`lib/password.js`). |
 | 6 | Cookies, not localStorage | Session cookie `gpa.sid` is `httpOnly`, `sameSite=lax` and `secure` in production. Nothing secret is in `localStorage` (only the theme). |
