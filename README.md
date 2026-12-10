@@ -27,6 +27,8 @@
 
 GPA Calculator lets students enter their grades each term, see their GPA update as they type, and keep every term and cumulative GPA saved in one place. It was built for MSU-IIT students, whose 1.00–5.00 scale most online calculators get wrong, and also supports other Philippine and US grading systems.
 
+The reasons behind the main technical choices are in [docs/decisions.md](docs/decisions.md).
+
 ## Screenshots
 
 <details>
