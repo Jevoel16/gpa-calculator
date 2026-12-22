@@ -27,6 +27,16 @@ async function ensureDecimal(table, column, precision, scale) {
   console.log(`OK   ALTER TABLE ${table} MODIFY COLUMN ${column} DECIMAL(${precision},${scale})`);
 }
 
+async function ensureIndex(table, name, columns) {
+  const [rows] = await pool.query(
+    'SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?',
+    [table, name]
+  );
+  if (rows.length) return;
+  await pool.query(`ALTER TABLE ${table} ADD INDEX ${name} (${columns})`);
+  console.log(`OK   ALTER TABLE ${table} ADD INDEX ${name}`);
+}
+
 async function main() {
   const schema = fs.readFileSync(path.join(__dirname, '..', 'db', 'schema.sql'), 'utf8');
 
@@ -63,6 +73,10 @@ async function main() {
     await pool.query('ALTER TABLE users ADD UNIQUE INDEX username (username)');
     console.log('OK   ALTER TABLE users ADD UNIQUE INDEX username');
   }
+  // Lists read one user's rows newest first; the session store deletes expired rows on a timer
+  await ensureIndex('gpa_records', 'idx_gpa_user_created', 'user_id, created_at, id');
+  await ensureIndex('cgpa_records', 'idx_cgpa_user_created', 'user_id, created_at, id');
+  await ensureIndex('sessions', 'idx_sessions_expires', 'expires');
   console.log('Database is ready.');
 }
 

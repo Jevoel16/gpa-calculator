@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS sessions (
   session_id VARCHAR(128) NOT NULL PRIMARY KEY,
   expires INT(11) UNSIGNED NOT NULL,
-  data MEDIUMTEXT
+  data MEDIUMTEXT,
+  INDEX idx_sessions_expires (expires)
 ) ENGINE=InnoDB;
 
 -- Failed sign-in and password-change attempts, shared by all server instances
@@ -41,6 +42,7 @@ CREATE TABLE IF NOT EXISTS gpa_records (
   gpa DECIMAL(8,5) NOT NULL,
   scale_id VARCHAR(40) NOT NULL DEFAULT 'msu-iit',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_gpa_user_created (user_id, created_at, id),
   CONSTRAINT fk_gpa_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS cgpa_records (
@@ -51,5 +53,6 @@ CREATE TABLE IF NOT EXISTS cgpa_records (
   cgpa DECIMAL(8,5) NOT NULL,
   scale_id VARCHAR(40) NOT NULL DEFAULT 'msu-iit',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_cgpa_user_created (user_id, created_at, id),
   CONSTRAINT fk_cgpa_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
