@@ -28,6 +28,16 @@ function isAllowedEmail(email) {
   return allowedDomains.includes(domain);
 }
 
+// MySQL's default text comparison ignores accents ("é" = "e"), so a match is confirmed here letter by letter
+function exactMatch(rows, column, value) {
+  return rows.find(row => String(row[column]).toLowerCase() === value) || null;
+}
+
+async function findByEmail(email) {
+  const [rows] = await pool.query('SELECT id, email FROM users WHERE email = ?', [email]);
+  return exactMatch(rows, 'email', email);
+}
+
 async function findOrCreateGoogleUser(payload) {
   const email = payload.email.toLowerCase();
 
@@ -35,10 +45,10 @@ async function findOrCreateGoogleUser(payload) {
   if (bySub.length) return bySub[0].id;
 
   // Link an existing account with the same email so its history is kept
-  const [byEmail] = await pool.query('SELECT id FROM users WHERE email = ?', [email]);
-  if (byEmail.length) {
-    await pool.query('UPDATE users SET google_sub = ? WHERE id = ?', [payload.sub, byEmail[0].id]);
-    return byEmail[0].id;
+  const sameEmail = await findByEmail(email);
+  if (sameEmail) {
+    await pool.query('UPDATE users SET google_sub = ? WHERE id = ?', [payload.sub, sameEmail.id]);
+    return sameEmail.id;
   }
 
   const name = (payload.name || email.split('@')[0]).slice(0, 100);
@@ -57,10 +67,10 @@ async function findOrCreateGithubUser(ghUser, verifiedEmail) {
   if (byId.length) return byId[0].id;
 
   // Link an existing (e.g. Google) account with the same verified email so its history is kept
-  const [byEmail] = await pool.query('SELECT id FROM users WHERE email = ?', [email]);
-  if (byEmail.length) {
-    await pool.query('UPDATE users SET github_id = ? WHERE id = ?', [ghUser.id, byEmail[0].id]);
-    return byEmail[0].id;
+  const sameEmail = await findByEmail(email);
+  if (sameEmail) {
+    await pool.query('UPDATE users SET github_id = ? WHERE id = ?', [ghUser.id, sameEmail.id]);
+    return sameEmail.id;
   }
 
   const name = (ghUser.name || ghUser.login).slice(0, 100);
@@ -83,9 +93,12 @@ let dummyHash = null;
 // Returns the id of the active account matching the username or email and password, or null
 async function checkPassword(identifier, password) {
   const column = identifier.includes('@') ? 'email' : 'username';
-  const [rows] = await pool.query(`SELECT id, password_hash, status FROM users WHERE ${column} = ?`, [identifier]);
+  const [rows] = await pool.query(`SELECT id, password_hash, status, ${column} FROM users WHERE ${column} = ?`, [
+    identifier,
+  ]);
   // Only active accounts have a password to check
-  const user = rows[0] && rows[0].status === Account.AccountStatus.ACTIVE ? rows[0] : null;
+  const match = exactMatch(rows, column, identifier);
+  const user = match && match.status === Account.AccountStatus.ACTIVE ? match : null;
 
   if (!user || !user.password_hash) {
     dummyHash = dummyHash || (await hashPassword('not-a-real-password'));

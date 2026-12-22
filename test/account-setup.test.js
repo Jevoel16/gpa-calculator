@@ -17,7 +17,8 @@ pool.query = async (sql, params) => {
   if (sql.startsWith('SELECT status FROM users')) return [account ? [{ status: account.status }] : []];
   if (sql.startsWith('SELECT name, email, status'))
     return [account ? [{ name: 'Ana', email: 'ana@x.edu', ...account }] : []];
-  if (sql.startsWith('SELECT id, password_hash, status')) return [account ? [{ id: 5, ...account }] : []];
+  if (sql.startsWith('SELECT id, password_hash, status'))
+    return [account ? [{ id: 5, username: 'ana.cruz', ...account }] : []];
   if (sql.startsWith('UPDATE users SET username')) {
     const changed = account && account.status === params[4];
     if (changed) account.status = params[2];
