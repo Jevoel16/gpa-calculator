@@ -62,7 +62,8 @@ The reasons behind the main technical choices are in [docs/decisions.md](docs/de
 ## Features
 
 - Sign in with Google, GitHub, or a username and password. Grades stay private to your account ([what's stored](public/privacy.html)).
-- Live term GPA, units and course count as you type.
+- Forgot the password? Sign in with Google or GitHub and set a new one in Settings.
+- Live term GPA, units and course count as you type. An unfinished course stops the save and says what it still needs.
 - Paste a semester straight from MyIIT to fill in the term and courses.
 - Cumulative GPA from any saved terms plus extra subjects, saved as named records.
 - The average you need next term to reach a target CGPA or Latin honors.
@@ -78,7 +79,7 @@ The reasons behind the main technical choices are in [docs/decisions.md](docs/de
 | Layer | Tools |
 | --- | --- |
 | Backend | Node.js 26.13.1, Express 5.3.0, express-session 1.19.0, dotenv 18.0.9 |
-| Database | MySQL 8 or TiDB Cloud via mysql2 3.24.6, sessions in express-mysql-session 3.0.3 |
+| Database | MySQL 8 or TiDB Cloud via mysql2 3.27.0, sessions in express-mysql-session 3.0.3 |
 | Auth | google-auth-library 11.3.3, GitHub OAuth, scrypt passwords |
 | Frontend | Vanilla HTML, CSS and JavaScript, self-hosted Inter font |
 | Hosting | Vercel with Web Analytics ([DEPLOY.md](DEPLOY.md)) |
@@ -165,11 +166,11 @@ public/       Pages, styles, client scripts, icons and fonts
 routes/       Auth and GPA API routes
 services/     GPA maths, account rules and their queries
 scripts/      Database setup and import
-test/         Automated tests (no database needed)
+test/         Automated tests (one file needs MySQL and is skipped without it)
 server.js     Express app and security headers
 ```
 
-The full tree, tests and manual checks are in [docs/development.md](docs/development.md), and the app's state machines in [docs/state-machines.md](docs/state-machines.md). Security and SEO notes are in [docs/security.md](docs/security.md) and [docs/seo.md](docs/seo.md).
+The full tree, tests and manual checks are in [docs/development.md](docs/development.md), and the app's state machines in [docs/state-machines.md](docs/state-machines.md). Security, SEO and performance notes are in [docs/security.md](docs/security.md), [docs/seo.md](docs/seo.md) and [docs/performance.md](docs/performance.md).
 
 </details>
 
@@ -180,7 +181,7 @@ The full tree, tests and manual checks are in [docs/development.md](docs/develop
 | --- | --- |
 | `npm start` | Start the server |
 | `npm run dev` | Start with auto-reload and `.env` |
-| `npm test` | Run the automated tests |
+| `npm test` | Run the automated tests ([with a database](docs/development.md#automated-tests)) |
 | `npm run lint` | Check the code with ESLint |
 | `npm run format` | Format the code with Prettier (`format:check` only checks) |
 | `npm run db:setup` | Create or upgrade the tables |
