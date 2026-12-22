@@ -76,6 +76,11 @@ export function formatGpa(gpa, scale) {
   return Scales.formatGpa(scale, gpa);
 }
 
+// The API answers 0 for a term with nothing graded (all INC, DROP or P); null tells that apart from a real 0
+export function termGpa(term) {
+  return Scales.sumCourses(term.courses, scaleOf(term)).units > 0 ? term.gpa : null;
+}
+
 // Records saved before per-term scales have no scaleId and are on the original scale
 export function scaleOf(record) {
   return Scales.getScale(record && record.scaleId) || Scales.getScale(Scales.DEFAULT_SCALE_ID);

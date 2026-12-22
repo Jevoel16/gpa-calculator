@@ -137,6 +137,18 @@ test('US letter grades: +/- points, NP and I not counted', () => {
   assert.equal(Scales.standing(s, 3.35), 'Very good standing');
 });
 
+test('nothing graded shows a dash, while a real 0 is a failing GPA', () => {
+  const [msu, us] = ['msu-iit', 'us-4pt'].map(Scales.getScale);
+  for (const scale of [msu, us]) {
+    assert.equal(Scales.formatGpa(scale, null), '—');
+    assert.equal(Scales.standing(scale, null), '');
+    assert.equal(Scales.tone(scale, null), '');
+  }
+  assert.equal(Scales.formatGpa(us, 0), '0.000');
+  assert.equal(Scales.standing(us, 0), 'Below passing');
+  assert.equal(Scales.tone(us, 0), 'danger');
+});
+
 test('switching scales keeps only grades that mean the same on both', () => {
   const [msu, ph15, pct, ph4, us] = ['msu-iit', 'ph-1to5', 'ph-percent', 'ph-4pt', 'us-4pt'].map(Scales.getScale);
   assert.equal(Scales.carryGrade(msu, ph15, '1.50'), '1.50');

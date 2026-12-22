@@ -131,7 +131,8 @@ async function computeCumulative(userId, requestedScaleId, termIds, additionalSu
     cumulativeGpa: gpaUnits > 0 ? Number((totalGradePoints / gpaUnits).toFixed(5)) : 0,
     totalUnits,
     gpaUnits,
-    totalGradePoints: Number(totalGradePoints.toFixed(2)),
+    // Only float noise is rounded off: the target calculator works from this number
+    totalGradePoints: Number(totalGradePoints.toFixed(5)),
     termsIncluded: termsData,
     termCount: termsData.length,
     additionalSubjectsIncluded: extras,

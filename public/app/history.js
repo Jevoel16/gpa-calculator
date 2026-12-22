@@ -12,6 +12,7 @@ import {
   standing,
   formatGpa,
   scaleOf,
+  termGpa,
   scaleOptionsHtml,
   api,
 } from './shared.js';
@@ -78,7 +79,9 @@ export function renderHistory() {
   const mixed = new Set(history.map(r => scaleOf(r).id)).size > 1;
   for (const r of history) {
     const scale = scaleOf(r);
-    const units = r.courses.reduce((sum, c) => sum + (Number(c.units ?? c.credits) || 0), 0);
+    const gpa = termGpa(r);
+    // Credited units, as in the transcript: INC and DROP earn none
+    const units = Scales.sumCourses(r.courses, scale).creditedUnits;
     const card = document.createElement('article');
     card.className = 'card term-card';
     card.innerHTML = `
@@ -87,9 +90,9 @@ export function renderHistory() {
           <h3>${escapeHtml(r.termName)}</h3>
           <div class="date">${escapeHtml(new Date(r.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }))}</div>
         </div>
-        <span class="${gradeChipClass(r.gpa, scale)}">${escapeHtml(standing(r.gpa, scale) || 'No GPA')}</span>
+        <span class="${gradeChipClass(gpa, scale)}">${escapeHtml(standing(gpa, scale) || 'No GPA')}</span>
       </div>
-      <div class="gpa-pill${toneClass(r.gpa, scale)}">${formatGpa(r.gpa, scale)}</div>
+      <div class="gpa-pill${toneClass(gpa, scale)}">${formatGpa(gpa, scale)}</div>
       <div class="meta">
         <span class="chip">${r.courses.length} course${r.courses.length === 1 ? '' : 's'}</span>
         <span class="chip">${units} units</span>

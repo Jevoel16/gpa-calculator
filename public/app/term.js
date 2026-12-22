@@ -9,6 +9,7 @@ import {
   formatGpa,
   standing,
   scaleOf,
+  termGpa,
   scaleOptionsHtml,
   gradeControlHtml,
   api,
@@ -118,8 +119,8 @@ function updateTermSummary() {
   const units = sum.creditedUnits;
   // On higher-is-better scales an all-failing term really is 0, so "no GPA" means no graded units
   const hasGpa = sum.units > 0;
-  $('termGpaDisplay').textContent = hasGpa ? formatGpa(gpa, termScale) : '—';
-  $('termGpaSub').textContent = hasGpa ? standing(gpa, termScale) || 'Below passing' : 'Add courses to compute';
+  $('termGpaDisplay').textContent = formatGpa(hasGpa ? gpa : null, termScale);
+  $('termGpaSub').textContent = hasGpa ? standing(gpa, termScale) : 'Add courses to compute';
   $('termUnitsDisplay').textContent = units;
   $('termCoursesDisplay').textContent = courses.length;
 }
@@ -235,7 +236,7 @@ async function saveTerm() {
     const saved = editing
       ? await api(`/api/gpa/${mode.recordId}`, { method: 'PUT', body })
       : await api('/api/gpa/save', { method: 'POST', body });
-    toast(`${editing ? 'Updated' : 'Saved'} “${saved.termName}” · GPA ${formatGpa(saved.gpa, termScale)}`);
+    toast(`${editing ? 'Updated' : 'Saved'} “${saved.termName}” · GPA ${formatGpa(termGpa(saved), termScale)}`);
     if (termForm === mode) resetTermForm();
     await loadList('terms');
   } catch (e) {

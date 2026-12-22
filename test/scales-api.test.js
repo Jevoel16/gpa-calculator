@@ -151,6 +151,17 @@ test('an invalid additional subject fails the cumulative GPA instead of being dr
   assert.equal((await ok.json()).cumulativeGpa, 1);
 });
 
+test('grade points keep the decimals the target calculator needs', async () => {
+  const res = await send('POST', '/api/gpa/calculate-cumulative', {
+    scaleId: 'ph-percent',
+    additionalSubjects: [
+      { name: 'Math', units: 1, grade: '75' },
+      { name: 'PE', units: 0.5, grade: '88.37' },
+    ],
+  });
+  assert.equal((await res.json()).totalGradePoints, 119.185);
+});
+
 test('the default grading system preference is validated', async () => {
   db = () => [{ affectedRows: 1 }];
   assert.equal((await send('PUT', '/api/auth/preferences', { defaultScale: 'nope' })).status, 400);

@@ -276,9 +276,11 @@
     return units > 0 ? Number((gradePointsTotal / units).toFixed(5)) : 0;
   }
 
+  // null means nothing is graded yet. A 0 is a real grade only where higher is better (all failed).
   function band(scale, list, gpa) {
-    if (!scale || !gpa) return null;
+    if (!scale || gpa == null) return null;
     const lower = scale.better === 'lower';
+    if (lower && !gpa) return null;
     return list.find(b => b.limit === null || (lower ? gpa <= b.limit : gpa >= b.limit)) || null;
   }
 
@@ -293,6 +295,7 @@
   }
 
   function formatGpa(scale, gpa) {
+    if (gpa == null) return '—';
     return Number(gpa).toFixed(scale ? scale.decimals : 5);
   }
 

@@ -8,6 +8,7 @@ import {
   toast,
   formatGpa,
   scaleOf,
+  termGpa,
   scaleOptionsHtml,
   gradeControlHtml,
   api,
@@ -80,7 +81,7 @@ export function updateCumulativeTermsList() {
       <span class="check">${icons.check}</span>
       <span>
         <span class="term-pick-name">${escapeHtml(record.termName)}</span><br/>
-        <span class="term-pick-meta">GPA ${formatGpa(record.gpa, scale)} · ${record.courses.length} courses</span>
+        <span class="term-pick-meta">GPA ${formatGpa(termGpa(record), scale)} · ${record.courses.length} courses</span>
       </span>`;
     label.querySelector('input').addEventListener('change', updateCumulativeGpa);
     list.appendChild(label);
@@ -156,7 +157,8 @@ function renderCumulative() {
     case Calc.READY:
       if (shown) {
         const scale = Scales.getScale(shown.scaleId) || cumulativeScale();
-        setCumulativeValues(shown.totalUnits, shown.totalGradePoints, formatGpa(shown.cumulativeGpa, scale));
+        const cgpa = shown.gpaUnits > 0 ? shown.cumulativeGpa : null;
+        setCumulativeValues(shown.totalUnits, Number(shown.totalGradePoints.toFixed(2)), formatGpa(cgpa, scale));
       } else setCumulativeValues('—', '—', '—');
       break;
     case Calc.FAILED:
