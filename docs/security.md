@@ -11,10 +11,10 @@ How the app covers each item of the security checklist. Numbers match the checkl
 | 5 | Hashed passwords | scrypt (N=2^14, r=8, p=5, one of the settings OWASP lists) with a per-user salt, compared in constant time (`lib/password.js`). The cost is stored with each hash, and an older hash is replaced at the next sign-in. |
 | 6 | Cookies, not localStorage | Session cookie `gpa.sid` is `httpOnly`, `sameSite=lax` and `secure` in production. Nothing secret is in `localStorage` (only the theme). |
 | 7 | Secrets on the server only | OAuth secrets and the session secret are read in `routes/auth.js` and `server.js`; the client gets only `/api/auth/config` (allowed domains). |
-| 8 | `.env` out of git | `.gitignore` covers `.env` and `.env*.local`; `.env.example` holds placeholders. |
+| 8 | `.env` out of git | `.gitignore` covers `.env*`; `.env.example` holds placeholders. |
 | 9 | No secrets or personal data in logs | `lib/log-error.js` logs the route and, for database errors, only the error code, because mysql2 messages carry the SQL values. |
 | 10 | Parameterized SQL | Every query uses `?` placeholders; the one interpolated column name comes from a fixed pair. |
-| 11 | Server-side validation | Names, units, grades, scale ids, usernames and passwords are checked in the routes before any query. |
+| 11 | Server-side validation | Names, units, grades, scale ids, usernames and passwords are checked in the routes and services before any query. |
 | 12 | XSS | User text is escaped before it reaches `innerHTML`; CSP is `'self'` only with no inline scripts. `style-src` still allows `'unsafe-inline'`. |
 | 13 | Uploads | N/A: there are no uploads. |
 | 14 | Webhook signatures | N/A: there are no webhooks. |
@@ -27,7 +27,7 @@ How the app covers each item of the security checklist. Numbers match the checkl
 | 21 | Security headers | `nosniff`, `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, sent by Express and `vercel.json`. |
 | 22 | Sessions | The id is regenerated on sign-in, setup and password change; logout destroys the session; sessions expire after 7 idle days (10 minutes for an OAuth hand-off, 30 for an unfinished setup); a password change ends every other session of the account, including ones mid-setup. There are no reset tokens: a forgotten password is replaced in Settings within 10 minutes of a Google or GitHub sign-in, once per sign-in. |
 | 23 | No account enumeration | Sign-in gives one message for every failure and checks a dummy hash so timing matches. Setup must say when a username is taken, since usernames are unique; only someone signed in with a verified OAuth account sees it, and it is limited to 20 per window. |
-| 24 | Access-control tests | `test/access-control.test.js` proves one user can't list, edit, delete or pull another user's terms and CGPAs, and that signed-out requests get 401. |
+| 24 | Access-control tests | `test/access-control.test.js` proves one user can't list, edit, delete or pull another user's terms and CGPAs, and that signed-out requests get 401. `test/database.test.js` repeats the ownership checks on a real MySQL database in CI. |
 | 25 | Limits | Bodies capped at 100 KB, 100 courses per term, 200 terms per cumulative GPA, SELECTs stopped after 10 s (`max_execution_time`), 10 s connect timeout, and the history and CGPA lists return at most 100 rows a page. |
 | 26 | Redirects and URL fetches | The `.html` redirect only matches `/name.html`; the server fetches only fixed Google and GitHub URLs, and OAuth redirect URIs come from config. |
 | 27 | Secret scanning | CI runs gitleaks over the full history. A secret that was ever committed gets rotated, not just deleted. |

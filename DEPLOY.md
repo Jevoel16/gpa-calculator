@@ -22,6 +22,7 @@ You don't need to switch to MongoDB. These hosts are MySQL-compatible, so the co
    ```
    URL-encode any special characters in the password (for example `@` becomes `%40`).
 5. Create the database once in the TiDB **SQL Editor**: `CREATE DATABASE gpa_app;`
+6. Create a second SQL user for the app, with only the rights listed in the [setup guide](docs/setup.md#2-create-the-database). On TiDB Cloud its name needs your cluster's prefix, like `xxxx.gpa_app`. Keep `root` for creating and upgrading the tables.
 
 ## 2. Create the tables
 
@@ -45,8 +46,6 @@ It prints `Database is ready.` Afterwards, switch `.env` back to your local data
 ## 3. Push the code to GitHub
 
 ```bash
-git add -A
-git commit -m "Prepare for Vercel deployment"
 git push
 ```
 
@@ -62,7 +61,7 @@ git push
 | --- | --- |
 | `APP_URL` | `https://your-domain.com`. Use the `xxx.vercel.app` URL until the domain is set up. |
 | `SESSION_SECRET` | Output of `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
-| `DATABASE_URL` | The URL from step 1 |
+| `DATABASE_URL` | The URL from step 1, with the app's own user instead of `root` |
 | `DB_SSL` | `true` |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | From Google Cloud |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | From your **production** GitHub OAuth App (see step 6) |
@@ -106,7 +105,7 @@ A GitHub OAuth App only allows one callback URL, so create a **second app** for 
 ## 7. Check the deployment
 
 - `https://your-domain.com/api/health` shows `{"ok":true,"db":true}`
-- `https://your-domain.com` redirects to the sign-in page
+- `https://your-domain.com` shows the homepage, and **Sign in** opens `/login`
 - Signing in with Google and with GitHub reaches the dashboard
 - Saving a term, refreshing, and seeing it in History works
 
