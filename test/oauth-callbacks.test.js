@@ -118,6 +118,27 @@ test('a failed GitHub token exchange returns to the sign-in page', async () => {
   assert.equal((await signIn('github')).location, '/login?error=oauth');
 });
 
+test('an OAuth sign-in can replace a forgotten password once', async () => {
+  const { cookie } = await signIn('google');
+  const change = (cookies, body) =>
+    fetch(`${base}/api/auth/password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie: cookies, Origin: base },
+      body: JSON.stringify(body),
+    });
+  const canReset = async cookies =>
+    (await (await fetch(`${base}/api/auth/me`, { headers: { cookie: cookies } })).json()).canResetPassword;
+  assert.equal(await canReset(cookie), true);
+  assert.equal((await change(cookie, { newPassword: 'short' })).status, 400);
+  const res = await change(cookie, { newPassword: 'brand-new-pass' });
+  assert.equal(res.status, 200);
+  const next = cookieOf(res);
+  assert.equal(await canReset(next), false);
+  const again = await change(next, { newPassword: 'another-new-pass' });
+  assert.equal(again.status, 400);
+  assert.match((await again.json()).error, /current password/);
+});
+
 test('logout ends the session on the server, not only in the browser', async () => {
   const { cookie } = await signIn('google');
   const out = await fetch(`${base}/api/auth/logout`, { method: 'POST', headers: { cookie, Origin: base } });

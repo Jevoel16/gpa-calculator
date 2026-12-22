@@ -476,7 +476,10 @@
                 aria-hidden="true"
                 readonly
               />
-              <div class="field">
+              <p class="note hidden" id="passwordResetNote">
+                You just signed in with Google or GitHub, so your current password isn't needed.
+              </p>
+              <div class="field" id="currentPasswordField">
                 <label for="currentPassword">Current password</label>
                 <input
                   id="currentPassword"
@@ -484,8 +487,12 @@
                   type="password"
                   autocomplete="current-password"
                   maxlength="128"
+                  aria-describedby="currentPasswordHint"
                   required
                 />
+                <div class="field-hint" id="currentPasswordHint">
+                  Forgot it? Log out, sign in with Google or GitHub, then come back here within 10 minutes.
+                </div>
               </div>
               <div class="field">
                 <label for="newPassword">New password</label>

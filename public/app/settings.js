@@ -17,8 +17,15 @@ export async function loadMe() {
   $('settingsUsername').textContent = me.username || 'Not set';
   $('settingsEmail').textContent = me.email;
   $('pwUsername').value = me.username || me.email;
+  showPasswordMode(me.canResetPassword);
   if (Scales.getScale(me.defaultScale)) account.defaultScaleId = me.defaultScale;
   $('defaultScale').innerHTML = scaleOptionsHtml(account.defaultScaleId);
+}
+
+// Right after a Google or GitHub sign-in the current password isn't asked for
+function showPasswordMode(canReset) {
+  $('currentPasswordField').classList.toggle('hidden', canReset);
+  $('passwordResetNote').classList.toggle('hidden', !canReset);
 }
 
 async function saveDefaultScale() {
@@ -42,14 +49,15 @@ async function saveDefaultScale() {
 
 async function changePassword(event) {
   event.preventDefault();
-  const currentPassword = $('currentPassword').value;
+  const resetting = $('currentPasswordField').classList.contains('hidden');
+  const currentPassword = resetting ? undefined : $('currentPassword').value;
   const newPassword = $('newPassword').value;
   const confirmPassword = $('confirmPassword').value;
   const errorBox = $('passwordError');
   errorBox.textContent = '';
 
   let problem = '';
-  if (!currentPassword) problem = 'Enter your current password';
+  if (!resetting && !currentPassword) problem = 'Enter your current password';
   else if (newPassword.length < MIN_PASSWORD || newPassword.length > MAX_PASSWORD)
     problem = `New password must be ${MIN_PASSWORD}–${MAX_PASSWORD} characters`;
   else if (newPassword !== confirmPassword) problem = "New passwords don't match";
@@ -64,9 +72,13 @@ async function changePassword(event) {
   try {
     await api('/api/auth/password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) });
     $('passwordForm').reset();
+    showPasswordMode(false);
     toast('Password updated. Other devices were signed out.');
   } catch (err) {
-    if (err.message !== 'Signed out') errorBox.textContent = err.message;
+    if (err.message === 'Signed out') return;
+    // The 10 minutes can run out while the form is open; the current password is needed again then
+    if (resetting) showPasswordMode(false);
+    errorBox.textContent = err.message;
   } finally {
     btn.disabled = false;
   }

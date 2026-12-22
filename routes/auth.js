@@ -50,7 +50,8 @@ async function beginOAuth(req, res, authUrl) {
 // After OAuth: accounts still waiting for setup must finish it before they get a real session
 async function logIn(req, res, userId) {
   const needsSetup = await Users.needsSetup(userId);
-  const auth = Session.transition(readSession(req.session), { type: needsSetup ? 'setupStarted' : 'signedIn', userId });
+  const event = needsSetup ? { type: 'setupStarted', userId } : { type: 'signedIn', userId, oauthAt: Date.now() };
+  const auth = Session.transition(readSession(req.session), event);
   startSession(req, auth, err => {
     if (err) {
       logError(req, err);
@@ -297,7 +298,8 @@ router.post('/logout', (req, res) => {
   });
 });
 
-// Change the password of the signed-in account; other devices are signed out
+// Change the password of the signed-in account; other devices are signed out.
+// Right after an OAuth sign-in the current password isn't needed, which is how a forgotten one is replaced.
 router.post('/password', async (req, res) => {
   const session = readSession(req.session);
   const auth = Session.transition(session, { type: 'passwordChanged' });
@@ -305,22 +307,28 @@ router.post('/password', async (req, res) => {
   const { userId } = session;
 
   const { currentPassword, newPassword } = req.body;
-  if (typeof currentPassword !== 'string' || !currentPassword || currentPassword.length > MAX_PASSWORD) {
+  const resetting = Session.canResetPassword(session);
+  if (
+    !resetting &&
+    (typeof currentPassword !== 'string' || !currentPassword || currentPassword.length > MAX_PASSWORD)
+  ) {
     return res.status(400).json({ error: 'Enter your current password' });
   }
   if (!isValidPassword(newPassword)) {
     return res.status(400).json({ error: `New password must be ${MIN_PASSWORD}–${MAX_PASSWORD} characters` });
   }
-  if (newPassword === currentPassword) {
+  if (!resetting && newPassword === currentPassword) {
     return res.status(400).json({ error: 'New password must be different from the current one' });
   }
 
   const limit = { key: `password|${userId}`, max: MAX_FAILED_PER_ACCOUNT };
-  if (!(await rateLimit.take([limit], LOGIN_WINDOW_MS))) return res.status(429).json({ error: TOO_MANY });
+  if (!resetting) {
+    if (!(await rateLimit.take([limit], LOGIN_WINDOW_MS))) return res.status(429).json({ error: TOO_MANY });
 
-  const matches = await Users.verifyCurrentPassword(userId, currentPassword);
-  if (matches === null) return res.status(401).json({ error: 'Unauthorized' });
-  if (!matches) return res.status(400).json({ error: 'Current password is incorrect' });
+    const matches = await Users.verifyCurrentPassword(userId, currentPassword);
+    if (matches === null) return res.status(401).json({ error: 'Unauthorized' });
+    if (!matches) return res.status(400).json({ error: 'Current password is incorrect' });
+  }
 
   await rateLimit.clear(limit.key);
   await Users.setPassword(userId, newPassword, req.sessionID);
@@ -337,7 +345,7 @@ router.post('/password', async (req, res) => {
 router.get('/me', requireAuth, async (req, res) => {
   const profile = await Users.getProfile(req.userId);
   if (!profile) return res.status(404).json({ error: 'Not found' });
-  res.json(profile);
+  res.json({ ...profile, canResetPassword: Session.canResetPassword(readSession(req.session)) });
 });
 
 // Save account preferences; today only the default grading system for new terms

@@ -34,8 +34,16 @@ Short notes on choices that aren't obvious from the code. Each entry: the proble
 
 - **Problem:** username and password accounts need a slow password hash.
 - **Options:** `bcrypt` (native addon), `argon2` (native addon), `crypto.scrypt` (built in).
-- **Choice:** `crypto.scrypt` with a random salt, stored as `scrypt$<salt>$<hash>` so the scheme can change later.
+- **Choice:** `crypto.scrypt` with a random salt, stored as `scrypt$<N>$<r>$<p>$<salt>$<hash>` so the scheme and cost can change later.
+- **Cost:** N=2^14, r=8, p=5. OWASP lists several settings; this one needs 16 MB per hash, while N=2^17 needs 128 MB, too much for a serverless function handling several sign-ins at once.
 - **Trade-off:** scrypt is less familiar to reviewers than bcrypt, but it needs no dependency and no native build on Vercel.
+
+## Forgotten passwords reset through OAuth
+
+- **Problem:** someone who forgot their password had no way to set a new one.
+- **Options:** emailed reset links, or skipping the current password right after a Google or GitHub sign-in.
+- **Choice:** the OAuth sign-in. Every account starts with one, so it already proves who owns the email.
+- **Trade-off:** anyone holding a session during those 10 minutes can change the password. In return there's no mail provider and no reset tokens to store.
 
 ## Rate limits counted in MySQL
 

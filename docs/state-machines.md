@@ -113,19 +113,20 @@ Every session-starting route asks `transition()` for the next state, then `start
 | --- | --- | --- |
 | `anonymous` | none (`session.auth` missing) | Not signed in; may hold an OAuth `state` nonce during a sign-in |
 | `pending_setup` | `userId` | Signed in with OAuth to an account still in `pending_setup`; only `/setup` works. Expires after 30 idle minutes |
-| `signed_in` | `userId` | Full access. Expires after 7 idle days |
+| `signed_in` | `userId`, `oauthAt` (only after a Google or GitHub sign-in) | Full access. Expires after 7 idle days |
 
 | From | Event | To |
 | --- | --- | --- |
 | any | `signedIn` (password sign-in, or OAuth to an `active` account) | `signed_in` |
 | any | `setupStarted` (OAuth to a `pending_setup` account) | `pending_setup` |
 | `pending_setup` | `setupCompleted` | `signed_in` as the same user |
-| `signed_in` | `passwordChanged` | `signed_in` (new session id; the account's other sessions are deleted) |
+| `signed_in` | `passwordChanged` | `signed_in` (new session id, no `oauthAt`; the account's other sessions are deleted) |
 | other | `setupCompleted` / `passwordChanged` | rejected, `401` |
 | any | logout | session destroyed (`anonymous`) |
 
 What must stay true:
 
+- `canResetPassword()` lets a password change skip the current password for 10 minutes after `oauthAt`. The change drops `oauthAt`, so it works once per sign-in.
 - Only `startSession()` writes `session.auth`, always on a fresh session id.
 - `GET /api/auth/status` still answers `{ signedIn, pendingSetup }`, derived from the status.
 - Sessions saved before `session.auth` held `userId` or `pendingUserId`. `upgradeLegacySession()` in `server.js` converts each on its next request, and the password-change cleanup still matches those fields for sessions that haven't been back. Both can go once no session from before the change can still be alive (7 idle days after it is deployed).

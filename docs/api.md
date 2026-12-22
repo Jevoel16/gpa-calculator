@@ -11,10 +11,10 @@ Every `/api/gpa/*` endpoint requires a signed-in session. After a first OAuth si
 | `POST` | `/api/auth/login` | Sign in `{ identifier, password }` (username or email) |
 | `GET` | `/api/auth/setup` | Name and email of the account waiting for setup |
 | `POST` | `/api/auth/setup` | Finish setup `{ username, password }`; `409` if the username is taken or the account is already set up |
-| `POST` | `/api/auth/password` | Change password `{ currentPassword, newPassword }`; signs out other sessions |
+| `POST` | `/api/auth/password` | Change password `{ currentPassword, newPassword }`; signs out other sessions. `currentPassword` can be left out once, within 10 minutes of a Google or GitHub sign-in |
 | `GET` | `/api/auth/config` | Sign-in policy (`allowedDomains`, `allowExternal`) |
 | `GET` | `/api/auth/status` | `{ signedIn, pendingSetup }`, always `200` (used by public pages) |
-| `GET` | `/api/auth/me` | Current user (`id`, `name`, `email`, `username`, `defaultScale`) |
+| `GET` | `/api/auth/me` | Current user (`id`, `name`, `email`, `username`, `defaultScale`, `canResetPassword`) |
 | `PUT` | `/api/auth/preferences` | Set the default grading system `{ defaultScale }` |
 | `POST` | `/api/auth/logout` | Sign out |
 | `GET` | `/api/gpa/history` | One page of saved terms, newest first (each with its `scaleId`); see [Lists](#lists) |

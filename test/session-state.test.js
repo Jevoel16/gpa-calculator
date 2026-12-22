@@ -2,7 +2,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 require('./helpers/env');
-const { SessionStatus, readSession, transition, upgradeLegacySession } = require('../lib/session-state');
+const {
+  SessionStatus,
+  readSession,
+  transition,
+  canResetPassword,
+  upgradeLegacySession,
+} = require('../lib/session-state');
 const app = require('../server');
 
 const anonymous = readSession({});
@@ -37,8 +43,19 @@ test('setupCompleted: pending_setup → signed_in as the same user', () => {
   assert.deepEqual(transition(pending, { type: 'setupCompleted' }), { status: SessionStatus.SIGNED_IN, userId: 5 });
 });
 
-test('passwordChanged: signed_in stays signed_in', () => {
-  assert.equal(transition(signedIn, { type: 'passwordChanged' }), signedIn);
+test('passwordChanged: signed_in stays signed_in, without the reset', () => {
+  assert.deepEqual(transition(signedIn, { type: 'passwordChanged' }), signedIn);
+  assert.deepEqual(transition({ ...signedIn, oauthAt: 1000 }, { type: 'passwordChanged' }), signedIn);
+});
+
+test('a password can be reset only in the 10 minutes after an OAuth sign-in', () => {
+  const state = transition(anonymous, { type: 'signedIn', userId: 7, oauthAt: 1000 });
+  assert.deepEqual(state, { ...signedIn, oauthAt: 1000 });
+  const minutes = 60 * 1000;
+  assert.equal(canResetPassword(state, 1000 + 9 * minutes), true);
+  assert.equal(canResetPassword(state, 1000 + 10 * minutes), false);
+  assert.equal(canResetPassword(signedIn), false, 'a password sign-in never allows it');
+  assert.equal(canResetPassword({ ...pending, oauthAt: 1000 }, 1000), false);
 });
 
 test('rejected: setup can only be finished from pending_setup', () => {
