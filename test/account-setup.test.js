@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 require('./helpers/env');
 const express = require('express');
 const pool = require('../db/db');
+const crypto = require('node:crypto');
 const { hashPassword } = require('../lib/password');
 const authRoutes = require('../routes/auth');
 
@@ -101,13 +102,25 @@ test('the setup page only answers while the account is still pending', async () 
   assert.equal((await fetch(base + '/api/auth/setup')).status, 401);
 });
 
+const signIn = (password = 'right-password-1') =>
+  fetch(base + '/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: 'ana.cruz', password }),
+  });
+
+test('signing in replaces a hash made with an older cost', async () => {
+  const old = `scrypt$abcd$${crypto.scryptSync('right-password-1', 'abcd', 64).toString('base64')}`;
+  account = { status: 'active', password_hash: old };
+  const rehash = () => queries.find(q => q.sql.startsWith('UPDATE users SET password_hash'));
+  assert.equal((await signIn('wrong-password')).status, 401);
+  assert.equal(rehash(), undefined);
+  assert.equal((await signIn()).status, 200);
+  assert.match(rehash().params[0], /^scrypt\$16384\$8\$5\$/);
+  assert.deepEqual(rehash().params.slice(1), [5, old]);
+});
+
 test('password sign-in only works for active accounts', async () => {
-  const signIn = () =>
-    fetch(base + '/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ identifier: 'ana.cruz', password: 'right-password-1' }),
-    });
   account = { status: 'pending_setup', password_hash: await hashPassword('right-password-1') };
   assert.equal((await signIn()).status, 401);
   account = { status: 'active', password_hash: await hashPassword('right-password-1') };

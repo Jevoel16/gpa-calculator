@@ -1,11 +1,20 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { hashPassword, verifyPassword } = require('../lib/password');
+const crypto = require('node:crypto');
+const { hashPassword, verifyPassword, needsRehash } = require('../lib/password');
+
+test('hashes from before the cost was stored still verify, and ask for a new hash', async () => {
+  const old = `scrypt$abcd$${crypto.scryptSync('s3cret-pass', 'abcd', 64).toString('base64')}`;
+  assert.equal(await verifyPassword('s3cret-pass', old), true);
+  assert.equal(await verifyPassword('wrong-pass', old), false);
+  assert.equal(needsRehash(old), true);
+  assert.equal(needsRehash(await hashPassword('s3cret-pass')), false);
+});
 
 test('hashes with scrypt and a random salt', async () => {
   const a = await hashPassword('correct horse battery');
   const b = await hashPassword('correct horse battery');
-  assert.match(a, /^scrypt\$[0-9a-f]{32}\$[A-Za-z0-9+/=]+$/);
+  assert.match(a, /^scrypt\$16384\$8\$5\$[0-9a-f]{32}\$[A-Za-z0-9+/=]+$/);
   assert.notEqual(a, b);
   assert.ok(!a.includes('correct horse'));
 });

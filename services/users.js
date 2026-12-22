@@ -1,6 +1,6 @@
 // Accounts: who may sign in, linking OAuth identities, passwords, setup and preferences
 const pool = require('../db/db');
-const { hashPassword, verifyPassword } = require('../lib/password');
+const { hashPassword, verifyPassword, needsRehash } = require('../lib/password');
 const { resolveScale, getDefaultScaleId } = require('../lib/scales');
 const Account = require('../lib/account-status');
 
@@ -100,12 +100,28 @@ async function checkPassword(identifier, password) {
   const match = exactMatch(rows, column, identifier);
   const user = match && match.status === Account.AccountStatus.ACTIVE ? match : null;
 
+  dummyHash = dummyHash || (await hashPassword('not-a-real-password'));
   if (!user || !user.password_hash) {
-    dummyHash = dummyHash || (await hashPassword('not-a-real-password'));
     await verifyPassword(password, dummyHash);
     return null;
   }
-  return (await verifyPassword(password, user.password_hash)) ? user.id : null;
+
+  // An older hash is quicker to check, so the dummy runs beside it to keep the timing the same
+  const outdated = needsRehash(user.password_hash);
+  const [matches] = await Promise.all([
+    verifyPassword(password, user.password_hash),
+    outdated && verifyPassword(password, dummyHash),
+  ]);
+  if (!matches) return null;
+  if (outdated) {
+    // Matching the old hash too means a password changed meanwhile is kept
+    await pool.query('UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?', [
+      await hashPassword(password),
+      user.id,
+      user.password_hash,
+    ]);
+  }
+  return user.id;
 }
 
 // The name and email shown on /setup, or null when the account has nothing left to set up
