@@ -96,6 +96,7 @@ An account made by a first Google or GitHub sign-in has no username or password 
 | --- | --- | --- |
 | `pending_setup` | `setupCompleted` (`POST /api/auth/setup`) | `active` |
 | `active` | `setupCompleted` | rejected, `409` |
+| `active` | account deleted (`DELETE /api/auth/account`) | the row is gone, with its records and sessions |
 
 What must stay true:
 

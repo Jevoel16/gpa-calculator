@@ -290,13 +290,31 @@ router.get('/config', (req, res) => {
   res.json({ allowedDomains, allowExternal });
 });
 
-router.post('/logout', (req, res) => {
-  if (!req.session) return res.json({ ok: true });
+function endSession(req, res) {
   req.session.destroy(() => {
     res.clearCookie('gpa.sid', { path: '/', httpOnly: true, sameSite: 'lax', secure: req.secure });
     res.json({ ok: true });
   });
+}
+
+router.post('/logout', (req, res) => {
+  if (!req.session) return res.json({ ok: true });
+  endSession(req, res);
 });
+
+// Checks the current password for a change only the owner may make. Returns null, or the { status, error } to answer.
+async function checkCurrentPassword(userId, password) {
+  if (typeof password !== 'string' || !password || password.length > MAX_PASSWORD) {
+    return { status: 400, error: 'Enter your current password' };
+  }
+  const limit = { key: `password|${userId}`, max: MAX_FAILED_PER_ACCOUNT };
+  if (!(await rateLimit.take([limit], LOGIN_WINDOW_MS))) return { status: 429, error: TOO_MANY };
+  const matches = await Users.verifyCurrentPassword(userId, password);
+  if (matches === null) return { status: 401, error: 'Unauthorized' };
+  if (!matches) return { status: 400, error: 'Current password is incorrect' };
+  await rateLimit.clear(limit.key);
+  return null;
+}
 
 // Change the password of the signed-in account; other devices are signed out.
 // Right after an OAuth sign-in the current password isn't needed, which is how a forgotten one is replaced.
@@ -308,12 +326,6 @@ router.post('/password', async (req, res) => {
 
   const { currentPassword, newPassword } = req.body;
   const resetting = Session.canResetPassword(session);
-  if (
-    !resetting &&
-    (typeof currentPassword !== 'string' || !currentPassword || currentPassword.length > MAX_PASSWORD)
-  ) {
-    return res.status(400).json({ error: 'Enter your current password' });
-  }
   if (!isValidPassword(newPassword)) {
     return res.status(400).json({ error: `New password must be ${MIN_PASSWORD}–${MAX_PASSWORD} characters` });
   }
@@ -321,16 +333,11 @@ router.post('/password', async (req, res) => {
     return res.status(400).json({ error: 'New password must be different from the current one' });
   }
 
-  const limit = { key: `password|${userId}`, max: MAX_FAILED_PER_ACCOUNT };
   if (!resetting) {
-    if (!(await rateLimit.take([limit], LOGIN_WINDOW_MS))) return res.status(429).json({ error: TOO_MANY });
-
-    const matches = await Users.verifyCurrentPassword(userId, currentPassword);
-    if (matches === null) return res.status(401).json({ error: 'Unauthorized' });
-    if (!matches) return res.status(400).json({ error: 'Current password is incorrect' });
+    const refusal = await checkCurrentPassword(userId, currentPassword);
+    if (refusal) return res.status(refusal.status).json({ error: refusal.error });
   }
 
-  await rateLimit.clear(limit.key);
   await Users.setPassword(userId, newPassword, req.sessionID);
 
   startSession(req, auth, err => {
@@ -340,6 +347,16 @@ router.post('/password', async (req, res) => {
     }
     res.json({ ok: true });
   });
+});
+
+// Deletes the signed-in account and all its records, for good
+router.delete('/account', requireAuth, async (req, res) => {
+  if (!Session.canResetPassword(readSession(req.session))) {
+    const refusal = await checkCurrentPassword(req.userId, req.body.currentPassword);
+    if (refusal) return res.status(refusal.status).json({ error: refusal.error });
+  }
+  await Users.deleteAccount(req.userId);
+  endSession(req, res);
 });
 
 router.get('/me', requireAuth, async (req, res) => {

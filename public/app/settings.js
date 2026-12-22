@@ -1,5 +1,5 @@
 // Settings view: account details, the default grading system and changing the password
-import { $, Scales, account, toast, scaleOptionsHtml, api } from './shared.js';
+import { $, Scales, account, toast, confirmAction, scaleOptionsHtml, api } from './shared.js';
 
 const MIN_PASSWORD = 8;
 const MAX_PASSWORD = 128;
@@ -26,6 +26,7 @@ export async function loadMe() {
 function showPasswordMode(canReset) {
   $('currentPasswordField').classList.toggle('hidden', canReset);
   $('passwordResetNote').classList.toggle('hidden', !canReset);
+  $('deletePasswordField').classList.toggle('hidden', canReset);
 }
 
 async function saveDefaultScale() {
@@ -84,8 +85,39 @@ async function changePassword(event) {
   }
 }
 
+async function deleteAccount(event) {
+  event.preventDefault();
+  const errorBox = $('deleteError');
+  const field = $('deletePassword');
+  const needsPassword = !$('deletePasswordField').classList.contains('hidden');
+  errorBox.textContent = needsPassword && !field.value ? 'Enter your current password' : '';
+  if (errorBox.textContent) return field.focus();
+  const sure = await confirmAction(
+    'Delete your account?',
+    "Your account, saved terms and CGPA records will be removed. This can't be undone.",
+    'Delete account'
+  );
+  if (!sure) return;
+
+  const btn = $('deleteAccountBtn');
+  btn.disabled = true;
+  try {
+    await api('/api/auth/account', {
+      method: 'DELETE',
+      body: JSON.stringify(needsPassword ? { currentPassword: field.value } : {}),
+    });
+    window.location.replace('/');
+  } catch (err) {
+    if (err.message === 'Signed out') return;
+    if (!needsPassword) showPasswordMode(false);
+    errorBox.textContent = err.message;
+    btn.disabled = false;
+  }
+}
+
 export function initSettings() {
   $('defaultScale').innerHTML = scaleOptionsHtml(account.defaultScaleId);
   $('defaultScale').addEventListener('change', saveDefaultScale);
   $('passwordForm').addEventListener('submit', changePassword);
+  $('deleteForm').addEventListener('submit', deleteAccount);
 }

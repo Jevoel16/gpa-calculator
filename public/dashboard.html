@@ -527,6 +527,33 @@
               <button id="passwordSaveBtn" type="submit" class="btn">Update password</button>
             </div>
           </form>
+
+          <form class="card" id="deleteForm" method="post" novalidate>
+            <div class="card-head">
+              <div>
+                <h2>Delete account</h2>
+                <p>
+                  Removes your account and every saved record. Download your transcript in History first to keep a copy.
+                </p>
+              </div>
+            </div>
+            <div class="card-body auth-form">
+              <div class="field" id="deletePasswordField">
+                <label for="deletePassword">Current password</label>
+                <input
+                  id="deletePassword"
+                  name="currentPassword"
+                  type="password"
+                  autocomplete="current-password"
+                  maxlength="128"
+                  aria-describedby="deleteError"
+                  required
+                />
+              </div>
+              <button id="deleteAccountBtn" type="submit" class="btn btn-danger">Delete account</button>
+              <div class="alert" id="deleteError" role="alert"></div>
+            </div>
+          </form>
         </div>
       </section>
     </main>

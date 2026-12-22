@@ -173,6 +173,28 @@ async function setPassword(userId, newPassword, keepSessionId) {
   );
 }
 
+// Removes the account and everything tied to it, or nothing at all.
+// Records are deleted by name, not only through the foreign keys, which older TiDB versions don't enforce.
+async function deleteAccount(userId) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    await conn.query('DELETE FROM cgpa_records WHERE user_id = ?', [userId]);
+    await conn.query('DELETE FROM gpa_records WHERE user_id = ?', [userId]);
+    await conn.query(
+      "DELETE FROM sessions WHERE JSON_EXTRACT(data, '$.auth.userId') = ? OR JSON_EXTRACT(data, '$.userId') = ? OR JSON_EXTRACT(data, '$.pendingUserId') = ?",
+      [userId, userId, userId]
+    );
+    await conn.query('DELETE FROM users WHERE id = ?', [userId]);
+    await conn.commit();
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
 async function getProfile(userId) {
   const [rows] = await pool.query('SELECT id, name, email, username FROM users WHERE id = ?', [userId]);
   if (!rows.length) return null;
@@ -201,6 +223,7 @@ module.exports = {
   completeSetup,
   verifyCurrentPassword,
   setPassword,
+  deleteAccount,
   getProfile,
   setDefaultScale,
 };

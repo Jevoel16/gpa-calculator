@@ -123,6 +123,25 @@ test('main flows on a real database', { skip: !url && 'TEST_DATABASE_URL is not 
     assert.equal((await me(changed.cookie)).status, 401);
   });
 
+  await t.test("deleting an account removes its records and sessions, and nobody else's", async () => {
+    const [laptop, phone, bob] = [await signIn('alice'), await signIn('alice'), await signIn('bob')];
+    const term = { termName: 'Sem 1', courses: [course('1.00')] };
+    for (const { cookie } of [laptop, bob]) {
+      const { id } = (await send('POST', '/api/gpa/save', { cookie, body: term })).body;
+      await send('POST', '/api/gpa/save-cgpa', { cookie, body: { recordName: 'Year 1', termIds: [id] } });
+    }
+    const gone = await send('DELETE', '/api/auth/account', {
+      cookie: laptop.cookie,
+      body: { currentPassword: PASSWORD },
+    });
+    assert.equal(gone.status, 200);
+    assert.equal((await send('GET', '/api/auth/me', { cookie: phone.cookie })).status, 401);
+    for (const table of ['users', 'gpa_records', 'cgpa_records', 'sessions']) {
+      const [[{ n }]] = await pool.query(`SELECT COUNT(*) AS n FROM ${table}`);
+      assert.equal(Number(n), 1, `only Bob's row is left in ${table}`);
+    }
+  });
+
   await t.test('accents never match another account', async () => {
     assert.equal((await signIn('àlice')).status, 401);
     const github = { id: 42, login: 'mallory', name: 'Mallory' };

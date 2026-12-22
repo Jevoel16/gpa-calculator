@@ -12,6 +12,7 @@ Every `/api/gpa/*` endpoint requires a signed-in session. After a first OAuth si
 | `GET` | `/api/auth/setup` | Name and email of the account waiting for setup |
 | `POST` | `/api/auth/setup` | Finish setup `{ username, password }`; `409` if the username is taken or the account is already set up |
 | `POST` | `/api/auth/password` | Change password `{ currentPassword, newPassword }`; signs out other sessions. `currentPassword` can be left out once, within 10 minutes of a Google or GitHub sign-in |
+| `DELETE` | `/api/auth/account` | Delete the account and all its records `{ currentPassword }`, which can be left out within 10 minutes of a Google or GitHub sign-in |
 | `GET` | `/api/auth/config` | Sign-in policy (`allowedDomains`, `allowExternal`) |
 | `GET` | `/api/auth/status` | `{ signedIn, pendingSetup }`, always `200` (used by public pages) |
 | `GET` | `/api/auth/me` | Current user (`id`, `name`, `email`, `username`, `defaultScale`, `canResetPassword`) |
