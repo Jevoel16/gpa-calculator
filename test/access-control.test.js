@@ -5,6 +5,7 @@ require('./helpers/env');
 const express = require('express');
 const pool = require('../db/db');
 const gpaRoutes = require('../routes/gpa');
+const { CONSENT_VERSION } = require('../lib/grades-consent');
 
 const ALICE = 7;
 const BOB = 8;
@@ -25,6 +26,7 @@ function match(rows, sql, params) {
 }
 pool.query = async (sql, params = []) => {
   if (sql.includes('default_scale')) return [[{ defaultScale: 'msu-iit' }]];
+  if (sql.includes('grades_consent')) return [[{ version: CONSENT_VERSION }]];
   const table = sql.includes('cgpa_records') ? 'cgpas' : sql.includes('gpa_records') ? 'terms' : null;
   if (!table) return [[]];
   const rows = table === 'terms' ? terms : cgpas;

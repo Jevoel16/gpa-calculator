@@ -87,6 +87,9 @@ ALTER TABLE cgpa_records MODIFY COLUMN cgpa DECIMAL(8,5) NOT NULL;
 -- Account status (accounts that finished setup become active)
 ALTER TABLE users ADD COLUMN status ENUM('pending_setup', 'active') NOT NULL DEFAULT 'pending_setup' AFTER password_hash;
 UPDATE users SET status = 'active' WHERE username IS NOT NULL AND password_hash IS NOT NULL;
+-- Consent to storing grades
+ALTER TABLE users ADD COLUMN grades_consent_at TIMESTAMP NULL DEFAULT NULL AFTER default_scale;
+ALTER TABLE users ADD COLUMN grades_consent_version VARCHAR(10) NULL AFTER grades_consent_at;
 -- Indexes for the lists and the session clean-up
 ALTER TABLE gpa_records ADD INDEX idx_gpa_user_created (user_id, created_at, id);
 ALTER TABLE cgpa_records ADD INDEX idx_cgpa_user_created (user_id, created_at, id);

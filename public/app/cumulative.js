@@ -14,6 +14,7 @@ import {
   api,
 } from './shared.js';
 import { listRows, loadList } from './lists.js';
+import { ensureConsent } from './consent.js';
 import { initTarget, renderTarget, renderTargetPresets } from './target.js';
 
 const Cumulative = window.CumulativeState;
@@ -214,6 +215,7 @@ function calculateCumulativeGpaServer(termIds, subjects) {
 async function saveCgpa() {
   const recordName = $('cgpaRecordName').value.trim();
   if (!recordName) return toast('Record name is required', 'error');
+  if (!(await ensureConsent())) return;
 
   const btn = $('saveCgpaBtn');
   btn.disabled = true;

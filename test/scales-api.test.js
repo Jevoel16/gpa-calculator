@@ -6,11 +6,13 @@ const express = require('express');
 const pool = require('../db/db');
 const gpaRoutes = require('../routes/gpa');
 const authRoutes = require('../routes/auth');
+const { CONSENT_VERSION } = require('../lib/grades-consent');
 
 // Each test sets `db` to answer the queries it expects; every query is recorded in `queries`
 let db = () => [[]];
 let queries = [];
 pool.query = async (sql, params) => {
+  if (sql.includes('grades_consent')) return [[{ version: CONSENT_VERSION }]];
   queries.push({ sql, params });
   return db(sql, params);
 };

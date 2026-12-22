@@ -104,6 +104,28 @@ What must stay true:
 - The setup update runs `WHERE id = ? AND status = ?`, so two tabs finishing setup at once can't both change the account; the loser gets `409`.
 - An `active` account always has a username and password hash. `npm run db:setup` backfills the column from those two when it adds it.
 
+## Consent to storing grades
+
+Owner: [`lib/grades-consent.js`](../lib/grades-consent.js), stored in `users.grades_consent_version` and `users.grades_consent_at`, used by `services/users.js`, `routes/gpa.js` and `public/app/consent.js`. Tests: `test/grades-consent.test.js`, `test/database.test.js`.
+
+| State | Data | Means |
+| --- | --- | --- |
+| `needed` | none | Never agreed, withdrew, or agreed to an older wording. Saving a term or CGPA answers `403` |
+| `given` | version, date | Agreed to the current wording; grades can be saved |
+
+| From | Event | To |
+| --- | --- | --- |
+| any | `agreed` with the current version (`POST /api/auth/grades-consent`) | `given` (agreeing again keeps the first date) |
+| any | `agreed` with another version | rejected, `409` |
+| any | `withdrawn` (`DELETE /api/auth/grades-consent`) | `needed`, and every saved term and CGPA is deleted |
+
+What must stay true:
+
+- The status is worked out from the stored version, so changing `CONSENT_VERSION` asks everyone again.
+- `CONSENT_VERSION` matches `data-version` on the dialog in `dashboard.html`. Change both whenever its wording changes.
+- The server checks consent on every save; the dialog is only how people give it.
+- Accounts with grades from before this was asked see a notice. Their grades stay readable until they agree, delete them or delete the account.
+
 ## Auth session
 
 Owner: [`lib/session-state.js`](../lib/session-state.js), stored as `session.auth`, used by `routes/auth.js`, `middleware/auth.js` and `server.js`. Tests: `test/session-state.test.js`, plus the route tests in `test/sessions.test.js` and `test/auth-limits.test.js`.

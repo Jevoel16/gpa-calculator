@@ -31,7 +31,7 @@ How the app covers each item of the security checklist. Numbers match the checkl
 | 25 | Limits | Bodies capped at 100 KB, 100 courses per term, 200 terms per cumulative GPA, SELECTs stopped after 10 s (`max_execution_time`), 10 s connect timeout, and the history and CGPA lists return at most 100 rows a page. |
 | 26 | Redirects and URL fetches | The `.html` redirect only matches `/name.html`; the server fetches only fixed Google and GitHub URLs, and OAuth redirect URIs come from config. |
 | 27 | Secret scanning | CI runs gitleaks over the full history. A secret that was ever committed gets rotated, not just deleted. |
-| 28 | Least privilege, minimal data | The app's MySQL user needs only `SELECT, INSERT, UPDATE, DELETE, CREATE` ([setup](setup.md#2-create-the-database)). Stored per user: name, email, username, password hash, OAuth ids and grades. Anyone can delete their own account and every record in it from Settings. |
+| 28 | Least privilege, minimal data | The app's MySQL user needs only `SELECT, INSERT, UPDATE, DELETE, CREATE` ([setup](setup.md#2-create-the-database)). Stored per user: name, email, username, password hash, OAuth ids and grades. Grades are stored only after consent, recorded with its date and wording (`lib/grades-consent.js`) and checked on the server for every save; withdrawing it deletes them. Anyone can delete their own account and every record in it from Settings. |
 | 29 | This file | Linked from the README. |
 | 30 | Modern Web Guidance security guides | Checked before building sign-in or rendering user HTML. The app renders no user HTML: user text goes through `escapeHtml` or `textContent`. Passkeys are not offered yet. |
 

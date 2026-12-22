@@ -2,6 +2,8 @@ const express = require('express');
 const { readPage } = require('../lib/page');
 const requireAuth = require('../middleware/auth');
 const Gpa = require('../services/gpa');
+const { getGradesConsent } = require('../services/users');
+const { ConsentStatus } = require('../lib/grades-consent');
 
 const router = express.Router();
 
@@ -20,9 +22,20 @@ function handle(fn) {
   ];
 }
 
+// For the routes that store grades; reading, deleting and calculating need no consent
+async function requireConsent(req) {
+  const { status } = await getGradesConsent(req.userId);
+  if (status !== ConsentStatus.GIVEN) {
+    throw new Gpa.GpaError(403, 'Agree to storing your grades first. Reload the page if you see no question.');
+  }
+}
+
 router.post(
   '/save',
-  handle(async (req, res) => res.status(201).json(await Gpa.createTerm(req.userId, req.body)))
+  handle(async (req, res) => {
+    await requireConsent(req);
+    res.status(201).json(await Gpa.createTerm(req.userId, req.body));
+  })
 );
 
 router.get(
@@ -42,7 +55,10 @@ router.get(
 
 router.post(
   '/save-cgpa',
-  handle(async (req, res) => res.status(201).json(await Gpa.saveCgpa(req.userId, req.body)))
+  handle(async (req, res) => {
+    await requireConsent(req);
+    res.status(201).json(await Gpa.saveCgpa(req.userId, req.body));
+  })
 );
 
 router.delete(
@@ -55,7 +71,10 @@ router.delete(
 
 router.put(
   '/:id',
-  handle(async (req, res) => res.json(await Gpa.updateTerm(req.userId, req.params.id, req.body)))
+  handle(async (req, res) => {
+    await requireConsent(req);
+    res.json(await Gpa.updateTerm(req.userId, req.params.id, req.body));
+  })
 );
 
 router.delete(

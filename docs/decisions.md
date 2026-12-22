@@ -45,6 +45,13 @@ Short notes on choices that aren't obvious from the code. Each entry: the proble
 - **Choice:** the OAuth sign-in. Every account starts with one, so it already proves who owns the email.
 - **Trade-off:** anyone holding a session during those 10 minutes can change the password. In return there's no mail provider and no reset tokens to store.
 
+## Consent before storing grades
+
+- **Problem:** grades are education records, which the Philippine Data Privacy Act treats as sensitive, so storing them needs specific consent that can be taken back.
+- **Options:** a box on the sign-up page, a separate consent log table, or a question at the first save with two columns on `users`.
+- **Choice:** the question at the first save. It covers new and existing accounts with the same code, and the server refuses to save without it. Withdrawing deletes the saved grades, since consent was the only reason to keep them.
+- **Trade-off:** only the current consent is kept, not a history of past ones.
+
 ## Rate limits counted in MySQL
 
 - **Problem:** failed sign-ins and OAuth starts need a limit that holds across serverless instances.

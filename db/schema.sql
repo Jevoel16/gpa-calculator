@@ -14,6 +14,9 @@ CREATE TABLE IF NOT EXISTS users (
   status ENUM('pending_setup', 'active') NOT NULL DEFAULT 'pending_setup',
   -- Grading system preselected for new terms (an id from public/grading-scales.js)
   default_scale VARCHAR(40) NOT NULL DEFAULT 'msu-iit',
+  -- When, and to which wording, the user agreed to storing grades (lib/grades-consent.js); NULL means not agreed
+  grades_consent_at TIMESTAMP NULL DEFAULT NULL,
+  grades_consent_version VARCHAR(10) NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 

@@ -265,6 +265,43 @@ html:has(.app-header) {
   gap: 8px;
   padding: 16px 22px 20px;
 }
+/* The consent question: one checkbox with its text beside it */
+.consent-check {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-height: 44px;
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  cursor: pointer;
+}
+.consent-check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--primary);
+}
+.consent-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex: none;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+  font-size: 14px;
+}
+.consent-notice.hidden {
+  display: none;
+}
+
 /* primary-text flips per theme, so the label keeps contrast on either red */
 .btn-danger-solid {
   background: var(--danger);

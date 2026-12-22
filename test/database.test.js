@@ -15,6 +15,7 @@ test('main flows on a real database', { skip: !url && 'TEST_DATABASE_URL is not 
   const pool = require('../db/db');
   const Users = require('../services/users');
   const { hashPassword } = require('../lib/password');
+  const { CONSENT_VERSION } = require('../lib/grades-consent');
   const app = require('../server');
 
   const PASSWORD = 'first-password-1';
@@ -50,6 +51,7 @@ test('main flows on a real database', { skip: !url && 'TEST_DATABASE_URL is not 
         "INSERT INTO users (name, email, username, password_hash, status) VALUES (?, ?, ?, ?, 'active')",
         [name, `${name}@example.com`, name, hash]
       );
+      await Users.agreeToGrades(result.insertId, CONSENT_VERSION);
       return result.insertId;
     };
     alice = await add('alice');
@@ -121,6 +123,27 @@ test('main flows on a real database', { skip: !url && 'TEST_DATABASE_URL is not 
 
     assert.equal((await send('POST', '/api/auth/logout', { cookie: changed.cookie })).status, 200);
     assert.equal((await me(changed.cookie)).status, 401);
+  });
+
+  await t.test('withdrawing consent deletes the grades, blocks new ones and can be undone', async () => {
+    const { cookie } = await signIn('alice');
+    const bob = (await signIn('bob')).cookie;
+    const term = { termName: 'Sem 1', courses: [course('1.00')] };
+    for (const c of [cookie, bob])
+      assert.equal((await send('POST', '/api/gpa/save', { cookie: c, body: term })).status, 201);
+    const consent = async () => (await send('GET', '/api/auth/me', { cookie })).body.gradesConsent;
+    assert.equal((await consent()).status, 'given');
+    assert.ok(Math.abs(new Date((await consent()).agreedAt) - Date.now()) < 60_000);
+
+    const withdrawn = await send('DELETE', '/api/auth/grades-consent', { cookie });
+    assert.deepEqual(withdrawn.body, { status: 'needed', agreedAt: null });
+    assert.deepEqual((await send('GET', '/api/gpa/history', { cookie })).body.items, []);
+    assert.equal((await send('GET', '/api/gpa/history', { cookie: bob })).body.items.length, 1);
+    assert.equal((await send('POST', '/api/gpa/save', { cookie, body: term })).status, 403);
+
+    const again = await send('POST', '/api/auth/grades-consent', { cookie, body: { version: CONSENT_VERSION } });
+    assert.equal(again.body.status, 'given');
+    assert.equal((await send('POST', '/api/gpa/save', { cookie, body: term })).status, 201);
   });
 
   await t.test("deleting an account removes its records and sessions, and nobody else's", async () => {

@@ -2,7 +2,7 @@
 export const Scales = window.GradingScales;
 
 // The signed-in account; filled in by loadMe() in settings.js
-export const account = { name: '', defaultScaleId: Scales.DEFAULT_SCALE_ID };
+export const account = { name: '', defaultScaleId: Scales.DEFAULT_SCALE_ID, gradesConsent: null };
 
 export const icons = {
   trash:

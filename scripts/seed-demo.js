@@ -5,6 +5,8 @@ const path = require('path');
 const pool = require('../db/db');
 const { hashPassword } = require('../lib/password');
 const Gpa = require('../services/gpa');
+const { agreeToGrades } = require('../services/users');
+const { CONSENT_VERSION } = require('../lib/grades-consent');
 
 // The only database this script will write to; never the owner's gpa_app or the deployed one
 const DEMO_DATABASE = 'gpa_app_dev';
@@ -108,6 +110,8 @@ async function main() {
 
   const password = crypto.randomBytes(12).toString('base64url');
   const userId = await upsertDemoUser(await hashPassword(password));
+
+  await agreeToGrades(userId, CONSENT_VERSION);
 
   await pool.query('DELETE FROM cgpa_records WHERE user_id = ?', [userId]);
   await pool.query('DELETE FROM gpa_records WHERE user_id = ?', [userId]);

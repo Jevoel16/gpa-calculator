@@ -41,9 +41,11 @@ async function main() {
   const schema = fs.readFileSync(path.join(__dirname, '..', 'db', 'schema.sql'), 'utf8');
 
   // The connection already points at the right database, so skip the local-only CREATE DATABASE / USE lines
+  // Comments go first: one may contain a semicolon
   const statements = schema
+    .replace(/^\s*--.*$/gm, '')
     .split(';')
-    .map(s => s.replace(/^\s*--.*$/gm, '').trim())
+    .map(s => s.trim())
     .filter(s => s && !/^(CREATE DATABASE|USE)\b/i.test(s));
 
   for (const sql of statements) {
@@ -60,6 +62,8 @@ async function main() {
     await pool.query("UPDATE users SET status = 'active' WHERE username IS NOT NULL AND password_hash IS NOT NULL");
     console.log('OK   UPDATE users SET status = active for finished setups');
   }
+  await ensureColumn('users', 'grades_consent_at', 'TIMESTAMP NULL DEFAULT NULL AFTER default_scale');
+  await ensureColumn('users', 'grades_consent_version', 'VARCHAR(10) NULL AFTER grades_consent_at');
   await ensureColumn('gpa_records', 'scale_id', "VARCHAR(40) NOT NULL DEFAULT 'msu-iit' AFTER gpa");
   await ensureColumn('cgpa_records', 'scale_id', "VARCHAR(40) NOT NULL DEFAULT 'msu-iit' AFTER cgpa");
   // Percentage scales need GPAs up to 100.00000, which DECIMAL(6,5) can't hold

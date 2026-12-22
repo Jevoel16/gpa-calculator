@@ -134,6 +134,12 @@
       <!-- The active tab already shows where you are, so the page title is for screen readers only -->
       <h1 id="pageTitle" class="sr-only">New Term</h1>
 
+      <!-- For accounts that saved grades before the site asked; see app/consent.js -->
+      <div class="consent-notice hidden" id="consentNotice" role="region" aria-label="Your saved grades">
+        <p>GPA Calculator now asks before storing your grades. Saving is paused until you decide.</p>
+        <button class="btn btn-sm" type="button" id="consentNoticeBtn">Review</button>
+      </div>
+
       <!-- New term -->
       <section id="newTermSection" class="view layout-split">
         <div class="card panel">
@@ -421,139 +427,157 @@
       <!-- Settings -->
       <section id="settingsSection" class="view view-settings hidden">
         <div class="settings-grid">
-          <div class="card">
-            <div class="card-head">
-              <h2>Account</h2>
+          <div class="settings-col">
+            <div class="card">
+              <div class="card-head">
+                <h2>Account</h2>
+              </div>
+              <div class="card-body">
+                <div class="account-head">
+                  <span class="avatar avatar-lg" id="settingsAvatar">?</span>
+                  <div>
+                    <strong id="settingsName">—</strong>
+                    <span id="settingsHandle"></span>
+                  </div>
+                </div>
+                <dl class="account-list">
+                  <div>
+                    <dt>Username</dt>
+                    <dd id="settingsUsername">—</dd>
+                  </div>
+                  <div>
+                    <dt>Email</dt>
+                    <dd id="settingsEmail">—</dd>
+                  </div>
+                </dl>
+              </div>
             </div>
-            <div class="card-body">
-              <div class="account-head">
-                <span class="avatar avatar-lg" id="settingsAvatar">?</span>
+
+            <div class="card">
+              <div class="card-head">
                 <div>
-                  <strong id="settingsName">—</strong>
-                  <span id="settingsHandle"></span>
+                  <h2>Grading system</h2>
+                  <p>Used for new terms. Each saved term keeps its own system.</p>
                 </div>
               </div>
-              <dl class="account-list">
-                <div>
-                  <dt>Username</dt>
-                  <dd id="settingsUsername">—</dd>
+              <div class="card-body">
+                <label for="defaultScale">Default grading system</label>
+                <select id="defaultScale"></select>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Stored grades</h2>
+              </div>
+              <div class="card-body">
+                <p class="note" id="consentStatus">—</p>
+                <div class="settings-actions">
+                  <button class="btn hidden" type="button" id="consentReviewBtn">Review</button>
+                  <button class="btn btn-danger hidden" type="button" id="withdrawBtn">Withdraw consent</button>
                 </div>
-                <div>
-                  <dt>Email</dt>
-                  <dd id="settingsEmail">—</dd>
-                </div>
-              </dl>
+              </div>
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <h2>Grading system</h2>
-                <p>Used for new terms. Each saved term keeps its own system.</p>
-              </div>
-            </div>
-            <div class="card-body">
-              <label for="defaultScale">Default grading system</label>
-              <select id="defaultScale"></select>
-            </div>
-          </div>
-
-          <form class="card" id="passwordForm" method="post" action="/api/auth/password" novalidate>
-            <div class="card-head">
-              <div>
-                <h2>Change password</h2>
-                <p>Your other devices will be signed out.</p>
-              </div>
-            </div>
-            <div class="card-body auth-form">
-              <!-- Lets password managers tie the new password to the right account -->
-              <input
-                type="text"
-                id="pwUsername"
-                name="username"
-                autocomplete="username"
-                class="sr-only"
-                tabindex="-1"
-                aria-hidden="true"
-                readonly
-              />
-              <p class="note hidden" id="passwordResetNote">
-                You just signed in with Google or GitHub, so your current password isn't needed.
-              </p>
-              <div class="field" id="currentPasswordField">
-                <label for="currentPassword">Current password</label>
-                <input
-                  id="currentPassword"
-                  name="currentPassword"
-                  type="password"
-                  autocomplete="current-password"
-                  maxlength="128"
-                  aria-describedby="currentPasswordHint"
-                  required
-                />
-                <div class="field-hint" id="currentPasswordHint">
-                  Forgot it? Log out, sign in with Google or GitHub, then come back here within 10 minutes.
+          <div class="settings-col">
+            <form class="card" id="passwordForm" method="post" action="/api/auth/password" novalidate>
+              <div class="card-head">
+                <div>
+                  <h2>Change password</h2>
+                  <p>Your other devices will be signed out.</p>
                 </div>
               </div>
-              <div class="field">
-                <label for="newPassword">New password</label>
+              <div class="card-body auth-form">
+                <!-- Lets password managers tie the new password to the right account -->
                 <input
-                  id="newPassword"
-                  name="newPassword"
-                  type="password"
-                  autocomplete="new-password"
-                  minlength="8"
-                  maxlength="128"
-                  required
+                  type="text"
+                  id="pwUsername"
+                  name="username"
+                  autocomplete="username"
+                  class="sr-only"
+                  tabindex="-1"
+                  aria-hidden="true"
+                  readonly
                 />
-                <div class="field-hint">8–128 characters.</div>
-              </div>
-              <div class="field">
-                <label for="confirmPassword">Confirm new password</label>
-                <input
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  type="password"
-                  autocomplete="new-password"
-                  maxlength="128"
-                  required
-                />
-              </div>
-              <div class="alert" id="passwordError" role="alert"></div>
-            </div>
-            <div class="card-foot">
-              <span></span>
-              <button id="passwordSaveBtn" type="submit" class="btn">Update password</button>
-            </div>
-          </form>
-
-          <form class="card" id="deleteForm" method="post" novalidate>
-            <div class="card-head">
-              <div>
-                <h2>Delete account</h2>
-                <p>
-                  Removes your account and every saved record. Download your transcript in History first to keep a copy.
+                <p class="note hidden" id="passwordResetNote">
+                  You just signed in with Google or GitHub, so your current password isn't needed.
                 </p>
+                <div class="field" id="currentPasswordField">
+                  <label for="currentPassword">Current password</label>
+                  <input
+                    id="currentPassword"
+                    name="currentPassword"
+                    type="password"
+                    autocomplete="current-password"
+                    maxlength="128"
+                    aria-describedby="currentPasswordHint"
+                    required
+                  />
+                  <div class="field-hint" id="currentPasswordHint">
+                    Forgot it? Log out, sign in with Google or GitHub, then come back here within 10 minutes.
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="newPassword">New password</label>
+                  <input
+                    id="newPassword"
+                    name="newPassword"
+                    type="password"
+                    autocomplete="new-password"
+                    minlength="8"
+                    maxlength="128"
+                    required
+                  />
+                  <div class="field-hint">8–128 characters.</div>
+                </div>
+                <div class="field">
+                  <label for="confirmPassword">Confirm new password</label>
+                  <input
+                    id="confirmPassword"
+                    name="confirmPassword"
+                    type="password"
+                    autocomplete="new-password"
+                    maxlength="128"
+                    required
+                  />
+                </div>
+                <div class="alert" id="passwordError" role="alert"></div>
               </div>
-            </div>
-            <div class="card-body auth-form">
-              <div class="field" id="deletePasswordField">
-                <label for="deletePassword">Current password</label>
-                <input
-                  id="deletePassword"
-                  name="currentPassword"
-                  type="password"
-                  autocomplete="current-password"
-                  maxlength="128"
-                  aria-describedby="deleteError"
-                  required
-                />
+              <div class="card-foot">
+                <span></span>
+                <button id="passwordSaveBtn" type="submit" class="btn">Update password</button>
               </div>
-              <button id="deleteAccountBtn" type="submit" class="btn btn-danger">Delete account</button>
-              <div class="alert" id="deleteError" role="alert"></div>
-            </div>
-          </form>
+            </form>
+
+            <form class="card" id="deleteForm" method="post" novalidate>
+              <div class="card-head">
+                <div>
+                  <h2>Delete account</h2>
+                  <p>
+                    Removes your account and every saved record. Download your transcript in History first to keep a
+                    copy.
+                  </p>
+                </div>
+              </div>
+              <div class="card-body auth-form">
+                <div class="field" id="deletePasswordField">
+                  <label for="deletePassword">Current password</label>
+                  <input
+                    id="deletePassword"
+                    name="currentPassword"
+                    type="password"
+                    autocomplete="current-password"
+                    maxlength="128"
+                    aria-describedby="deleteError"
+                    required
+                  />
+                </div>
+                <button id="deleteAccountBtn" type="submit" class="btn btn-danger">Delete account</button>
+                <div class="alert" id="deleteError" role="alert"></div>
+              </div>
+            </form>
+          </div>
         </div>
       </section>
     </main>
@@ -584,6 +608,38 @@
         <div class="dialog-actions">
           <button class="btn btn-ghost" value="cancel" autofocus>Cancel</button>
           <button class="btn btn-danger-solid" value="confirm" id="confirmOk">Delete</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Asked before the first save. Changing this wording means a new date here and in lib/grades-consent.js. -->
+    <dialog
+      class="dialog"
+      id="consentDialog"
+      data-version="2026-12-23"
+      aria-labelledby="consentTitle"
+      aria-describedby="consentText"
+    >
+      <form method="dialog" id="consentForm" novalidate>
+        <div class="dialog-body">
+          <h2 id="consentTitle">Store your grades?</h2>
+          <p id="consentText">
+            Grades are education records, which the Philippine Data Privacy Act treats as sensitive, so this needs your
+            consent. <a href="/privacy" target="_blank">What's stored</a>
+          </p>
+          <label class="consent-check">
+            <input type="checkbox" id="consentCheck" aria-describedby="consentError" required />
+            <span>
+              I agree that GPA Calculator stores the terms, courses, units and grades I save, to show them to me and
+              compute my GPA.
+            </span>
+          </label>
+          <p>You can withdraw in Settings at any time, which deletes them.</p>
+          <div class="alert" id="consentError" role="alert"></div>
+        </div>
+        <div class="dialog-actions">
+          <button class="btn btn-ghost" value="cancel">Not now</button>
+          <button class="btn" value="agree">Agree</button>
         </div>
       </form>
     </dialog>

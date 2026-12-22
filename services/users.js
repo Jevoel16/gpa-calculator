@@ -3,6 +3,7 @@ const pool = require('../db/db');
 const { hashPassword, verifyPassword, needsRehash } = require('../lib/password');
 const { resolveScale, getDefaultScaleId } = require('../lib/scales');
 const Account = require('../lib/account-status');
+const Consent = require('../lib/grades-consent');
 
 const { ALLOWED_EMAIL_DOMAINS = '', ALLOW_EXTERNAL_EMAILS = 'true' } = process.env;
 
@@ -173,19 +174,12 @@ async function setPassword(userId, newPassword, keepSessionId) {
   );
 }
 
-// Removes the account and everything tied to it, or nothing at all.
-// Records are deleted by name, not only through the foreign keys, which older TiDB versions don't enforce.
-async function deleteAccount(userId) {
+// Runs fn's queries together: all of them count, or none do
+async function inTransaction(fn) {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
-    await conn.query('DELETE FROM cgpa_records WHERE user_id = ?', [userId]);
-    await conn.query('DELETE FROM gpa_records WHERE user_id = ?', [userId]);
-    await conn.query(
-      "DELETE FROM sessions WHERE JSON_EXTRACT(data, '$.auth.userId') = ? OR JSON_EXTRACT(data, '$.userId') = ? OR JSON_EXTRACT(data, '$.pendingUserId') = ?",
-      [userId, userId, userId]
-    );
-    await conn.query('DELETE FROM users WHERE id = ?', [userId]);
+    await fn(conn);
     await conn.commit();
   } catch (err) {
     await conn.rollback();
@@ -193,6 +187,57 @@ async function deleteAccount(userId) {
   } finally {
     conn.release();
   }
+}
+
+async function deleteGrades(conn, userId) {
+  await conn.query('DELETE FROM cgpa_records WHERE user_id = ?', [userId]);
+  await conn.query('DELETE FROM gpa_records WHERE user_id = ?', [userId]);
+}
+
+// { status, agreedAt } for storing this user's grades
+async function getGradesConsent(userId) {
+  const [rows] = await pool.query(
+    'SELECT grades_consent_version AS version, grades_consent_at AS agreedAt FROM users WHERE id = ?',
+    [userId]
+  );
+  const status = Consent.consentStatus(rows.length ? rows[0].version : null);
+  return { status, agreedAt: status === Consent.ConsentStatus.GIVEN ? rows[0].agreedAt : null };
+}
+
+// Records the consent and returns it, or null when it is for another wording than today's
+async function agreeToGrades(userId, version) {
+  const { status } = await getGradesConsent(userId);
+  if (!Consent.transition(status, { type: 'agreed', version })) return null;
+  // Agreeing again keeps the first date
+  if (status !== Consent.ConsentStatus.GIVEN) {
+    await pool.query(
+      'UPDATE users SET grades_consent_version = ?, grades_consent_at = CURRENT_TIMESTAMP WHERE id = ?',
+      [version, userId]
+    );
+  }
+  return getGradesConsent(userId);
+}
+
+// Consent was the only basis for keeping grades, so withdrawing it deletes them; the account stays
+async function withdrawGradesConsent(userId) {
+  await inTransaction(async conn => {
+    await conn.query('UPDATE users SET grades_consent_version = NULL, grades_consent_at = NULL WHERE id = ?', [userId]);
+    await deleteGrades(conn, userId);
+  });
+  return getGradesConsent(userId);
+}
+
+// Removes the account and everything tied to it.
+// Records are deleted by name, not only through the foreign keys, which older TiDB versions don't enforce.
+async function deleteAccount(userId) {
+  await inTransaction(async conn => {
+    await deleteGrades(conn, userId);
+    await conn.query(
+      "DELETE FROM sessions WHERE JSON_EXTRACT(data, '$.auth.userId') = ? OR JSON_EXTRACT(data, '$.userId') = ? OR JSON_EXTRACT(data, '$.pendingUserId') = ?",
+      [userId, userId, userId]
+    );
+    await conn.query('DELETE FROM users WHERE id = ?', [userId]);
+  });
 }
 
 async function getProfile(userId) {
@@ -223,6 +268,9 @@ module.exports = {
   completeSetup,
   verifyCurrentPassword,
   setPassword,
+  getGradesConsent,
+  agreeToGrades,
+  withdrawGradesConsent,
   deleteAccount,
   getProfile,
   setDefaultScale,

@@ -7,17 +7,20 @@
 .settings-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  /* The last row takes any extra height of the password card, so the left cards keep an even gap */
-  grid-template-rows: auto auto 1fr;
   gap: 20px;
   max-width: 960px;
   margin: 0 auto;
   align-items: start;
 }
-/* Password sits in the right column so the other cards stack on the left */
-.settings-grid > #passwordForm {
-  grid-column: 2;
-  grid-row: 1 / span 3;
+.settings-col {
+  display: grid;
+  gap: 20px;
+}
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
 }
 .account-head {
   display: flex;
@@ -58,9 +61,5 @@
 @media (max-width: 760px) {
   .settings-grid {
     grid-template-columns: 1fr;
-  }
-  .settings-grid > #passwordForm {
-    grid-column: auto;
-    grid-row: auto;
   }
 }

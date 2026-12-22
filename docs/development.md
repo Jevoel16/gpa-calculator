@@ -15,6 +15,7 @@ gpa-calculator/
 │   ├── app-url.js         # Public site address (APP_URL) shared by OAuth, robots.txt and sitemap.xml
 │   ├── password.js        # scrypt password hashing
 │   ├── account-status.js  # State machine for an account's lifecycle (users.status)
+│   ├── grades-consent.js  # State machine and current version of the consent to store grades
 │   ├── session-state.js   # State machine for who a session belongs to (session.auth)
 │   └── rate-limit.js      # Failed-attempt counter stored in MySQL (memory fallback)
 ├── middleware/
@@ -36,6 +37,7 @@ gpa-calculator/
 │   │   ├── term.js        # New Term view
 │   │   ├── cumulative.js  # Cumulative view: term picker, extra subjects, CGPA calculation and saving
 │   │   ├── target.js      # Cumulative view's Target tab
+│   │   ├── consent.js     # Asking for, showing and withdrawing consent to store grades
 │   │   ├── saved-cgpa.js  # Cumulative view's Saved CGPA tab
 │   │   ├── history.js     # History view: scale panel, trend chart, term cards, CSV and PDF transcript
 │   │   └── settings.js    # Settings view and the signed-in account
@@ -99,6 +101,7 @@ CI: GitHub Actions ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) r
 | `test/database.test.js` | The main flows on a real MySQL database: sign-in, term and CGPA create/read/update/delete, one user kept out of another's terms, password change and logout, accents, the sign-in limit, the history index |
 | `test/oauth-callbacks.test.js` | Google and GitHub sign-in from the callback on, with the providers and database stubbed: new accounts, linking by email, refused emails, replacing a forgotten password, logout |
 | `test/course-row.test.js` | Which fields an unfinished course row still needs, and the message that says so |
+| `test/grades-consent.test.js` | Consent to storing grades: the machine, saves refused without it, agreeing, withdrawing, and the dialog's version and unticked box |
 | `test/delete-account.test.js` | Deleting your own account: password needed, everything removed or nothing |
 | `test/analytics.test.js` | What page view counts may contain, and that every page loads the filter first |
 | `test/gpa.test.js` | Weighted GPA, `P` / `INC` / `DROP` rules, input validation limits, optional course code |

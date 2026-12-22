@@ -16,6 +16,7 @@ import {
 } from './shared.js';
 import { goTo } from './nav.js';
 import { loadList } from './lists.js';
+import { ensureConsent } from './consent.js';
 
 const TermForm = window.TermFormState;
 const CourseRow = window.CourseRow;
@@ -222,7 +223,7 @@ export function loadTermData(record, { edit = false } = {}) {
 }
 
 async function saveTerm() {
-  if (!checkForm()) return;
+  if (!checkForm() || !(await ensureConsent())) return;
   const termName = $('termName').value.trim();
   const courses = readCourses();
 

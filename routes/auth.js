@@ -362,7 +362,23 @@ router.delete('/account', requireAuth, async (req, res) => {
 router.get('/me', requireAuth, async (req, res) => {
   const profile = await Users.getProfile(req.userId);
   if (!profile) return res.status(404).json({ error: 'Not found' });
-  res.json({ ...profile, canResetPassword: Session.canResetPassword(readSession(req.session)) });
+  res.json({
+    ...profile,
+    canResetPassword: Session.canResetPassword(readSession(req.session)),
+    gradesConsent: await Users.getGradesConsent(req.userId),
+  });
+});
+
+// Agree to storing grades, before the first one is saved
+router.post('/grades-consent', requireAuth, async (req, res) => {
+  const consent = await Users.agreeToGrades(req.userId, req.body.version);
+  if (!consent) return res.status(409).json({ error: 'The wording has changed. Reload the page and read it again.' });
+  res.json(consent);
+});
+
+// Withdraw it, which deletes every saved term and CGPA
+router.delete('/grades-consent', requireAuth, async (req, res) => {
+  res.json(await Users.withdrawGradesConsent(req.userId));
 });
 
 // Save account preferences; today only the default grading system for new terms

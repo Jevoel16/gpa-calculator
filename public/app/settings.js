@@ -9,6 +9,7 @@ export async function loadMe() {
   const me = await api('/api/auth/me', { method: 'GET' });
   const initial = (me.name || '?').trim().charAt(0).toUpperCase();
   account.name = me.name;
+  account.gradesConsent = me.gradesConsent;
   $('welcome').textContent = me.name;
   $('avatar').textContent = initial;
   $('settingsAvatar').textContent = initial;

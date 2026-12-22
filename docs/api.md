@@ -12,10 +12,12 @@ Every `/api/gpa/*` endpoint requires a signed-in session. After a first OAuth si
 | `GET` | `/api/auth/setup` | Name and email of the account waiting for setup |
 | `POST` | `/api/auth/setup` | Finish setup `{ username, password }`; `409` if the username is taken or the account is already set up |
 | `POST` | `/api/auth/password` | Change password `{ currentPassword, newPassword }`; signs out other sessions. `currentPassword` can be left out once, within 10 minutes of a Google or GitHub sign-in |
+| `POST` | `/api/auth/grades-consent` | Agree to storing grades `{ version }`; `409` if the wording has changed since |
+| `DELETE` | `/api/auth/grades-consent` | Withdraw it, which deletes every saved term and CGPA |
 | `DELETE` | `/api/auth/account` | Delete the account and all its records `{ currentPassword }`, which can be left out within 10 minutes of a Google or GitHub sign-in |
 | `GET` | `/api/auth/config` | Sign-in policy (`allowedDomains`, `allowExternal`) |
 | `GET` | `/api/auth/status` | `{ signedIn, pendingSetup }`, always `200` (used by public pages) |
-| `GET` | `/api/auth/me` | Current user (`id`, `name`, `email`, `username`, `defaultScale`, `canResetPassword`) |
+| `GET` | `/api/auth/me` | Current user (`id`, `name`, `email`, `username`, `defaultScale`, `canResetPassword`, `gradesConsent` `{ status, agreedAt }`) |
 | `PUT` | `/api/auth/preferences` | Set the default grading system `{ defaultScale }` |
 | `POST` | `/api/auth/logout` | Sign out |
 | `GET` | `/api/gpa/history` | One page of saved terms, newest first (each with its `scaleId`); see [Lists](#lists) |
@@ -28,6 +30,8 @@ Every `/api/gpa/*` endpoint requires a signed-in session. After a first OAuth si
 | `DELETE` | `/api/gpa/cgpa/:id` | Delete a CGPA record |
 | `GET` | `/api/health` | Health check, including the database (result cached for 30 seconds) |
 | `GET` | `/robots.txt`, `/sitemap.xml` | Built from `APP_URL` |
+
+Saving a term or a CGPA answers `403` until the user has agreed to storing grades.
 
 Every `/api/*` response is sent with `Cache-Control: no-store`. Pages use clean URLs: `/login`, `/setup`, `/dashboard`. Old `.html` links get a `301` to the clean URL. Unknown `/api/*` routes return `404` JSON; other unknown URLs show `public/404.html`.
 
