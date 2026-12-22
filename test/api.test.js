@@ -105,6 +105,9 @@ test('bad input is rejected before touching the database', async () => {
   assert.equal((await post('/api/auth/login', {})).status, 400);
   assert.equal((await post('/api/auth/login', { identifier: 'a', password: 'x'.repeat(129) })).status, 400);
   assert.equal((await post('/api/auth/login', 'x'.repeat(200 * 1024))).status, 413);
+  const charset = await post('/api/auth/login', {}, { 'Content-Type': 'application/json; charset=latin1' });
+  assert.equal(charset.status, 415);
+  assert.deepEqual(await charset.json(), { error: 'Unsupported request' });
   // Express 5 leaves req.body undefined when nothing is parsed; routes must still answer 400
   const noBody = await fetch(base + '/api/auth/login', { method: 'POST', headers: { Origin: base } });
   assert.equal(noBody.status, 400);

@@ -11,6 +11,7 @@ test('readPage defaults, clamps and ignores junk', () => {
   assert.deepEqual(readPage({}), { limit: 50, offset: 0 });
   assert.deepEqual(readPage({ limit: '10', offset: '20' }), { limit: 10, offset: 20 });
   assert.deepEqual(readPage({ limit: '5000' }), { limit: MAX_LIMIT, offset: 0 });
+  assert.deepEqual(readPage({ offset: '99999999999999999999' }), { limit: 50, offset: 1_000_000 });
   assert.deepEqual(readPage({ limit: '0', offset: '-3' }), { limit: 50, offset: 0 });
   assert.deepEqual(readPage({ limit: 'abc', offset: '1e9x' }), { limit: 50, offset: 1 });
   assert.deepEqual(readPage(undefined), { limit: 50, offset: 0 });

@@ -182,6 +182,10 @@ app.use((req, res) => {
 app.use((err, req, res, next) => {
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON' });
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Request too large' });
+  // Other bodies the parser refuses, e.g. an unsupported charset (415)
+  if (err.expose && err.status >= 400 && err.status < 500) {
+    return res.status(err.status).json({ error: 'Unsupported request' });
+  }
   logError(req, err);
   if (res.headersSent) return next(err);
   res.status(500).json({ error: 'Server error' });
