@@ -41,6 +41,7 @@ gpa-calculator/
 │   │   └── settings.js    # Settings view and the signed-in account
 │   ├── css/               # Styles: base.css on every page, then one file per page or dashboard view
 │   ├── grading-scales.js  # Grading systems as data + GPA math, shared by the server and dashboard
+│   ├── course-row.js      # What an unfinished course row still needs (also used by the tests)
 │   ├── myiit-paste.js     # Parses grades copied from MyIIT (also used by the tests)
 │   ├── cumulative-state.js # State machine for the Cumulative view's calculation
 │   ├── term-form-state.js # State machine for the New Term form's mode (new, copy, editing)
@@ -66,7 +67,7 @@ gpa-calculator/
 │   ├── setup-db.js        # Creates/upgrades the tables (npm run db:setup)
 │   ├── import-terms.js    # Copies terms from an old mysqldump (npm run db:import)
 │   └── seed-demo.js       # Resets the local demo account for screenshots (npm run db:seed-demo)
-├── test/                  # Automated tests (npm test), no database needed
+├── test/                  # Automated tests (npm test); only database.test.js needs a database
 ├── server.js              # Express app, security headers, robots.txt and sitemap.xml
 ├── LICENSE                # Sprucetrap Source-Available License 1.1
 ├── vercel.json            # Clean URLs and security headers on Vercel
@@ -79,12 +80,24 @@ gpa-calculator/
 npm test
 ```
 
-The tests use Node's built-in test runner and need **no database** (they point at an address that refuses connections and keep sessions in memory). GitHub Actions ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs them, plus `npm run lint`, `npm run format:check`, `npm audit` and a gitleaks scan of the full history, on the Node version in `.nvmrc` for every push and pull request to `main`; a newer push cancels the older run.
+The tests use Node's built-in test runner. All but one file need **no database** (they point at an address that refuses connections and keep sessions in memory). `test/database.test.js` runs only when `TEST_DATABASE_URL` is set, as it is in CI.
+
+To run it locally, create an empty database whose name ends in `_test`. The tests **delete every row in it**, and refuse any other name. From Git Bash:
+
+```bash
+DATABASE_URL=mysql://USER:PASSWORD@localhost:3306/gpa_app_test DB_SSL=false npm run db:setup
+TEST_DATABASE_URL=mysql://USER:PASSWORD@localhost:3306/gpa_app_test npm test
+```
+
+CI: GitHub Actions ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs them, plus `npm run lint`, `npm run format:check`, `npm audit` and a gitleaks scan of the full history, on the Node version in `.nvmrc` for every push and pull request to `main`; a newer push cancels the older run.
 
 | File | Covers |
 | --- | --- |
 | `test/grading-scales.test.js` | Scale lookup, grade normalising (`1` → `1.00`, `drp` → `DROP`), weighted GPA, credit-only grades, standings, every preset (well-formed data, points, percentage range, conditional and NP grades) and which grades carry over when a term switches systems |
 | `test/scales-api.test.js` | Routes with a stubbed database: account-default scale, saving on a percentage preset, an all-failing CGPA on a 4.0 scale, unknown scale ids, grades off the scale, edits keeping their scale, refusing mixed-scale CGPAs, the preferences endpoint |
+| `test/database.test.js` | The main flows on a real MySQL database: sign-in, term and CGPA create/read/update/delete, one user kept out of another's terms, password change and logout, accents, the sign-in limit, the history index |
+| `test/oauth-callbacks.test.js` | Google and GitHub sign-in from the callback on, with the providers and database stubbed: new accounts, linking by email, refused emails, replacing a forgotten password, logout |
+| `test/course-row.test.js` | Which fields an unfinished course row still needs, and the message that says so |
 | `test/gpa.test.js` | Weighted GPA, `P` / `INC` / `DROP` rules, input validation limits, optional course code |
 | `test/seed-demo.test.js` | The demo seed writes only to `gpa_app_dev`, and its sample terms pass the same checks as saved ones |
 | `test/myiit-paste.test.js` | Parsing MyIIT copies: term name, courses, grade normalising, spaced copies, ignoring ordinary text |
