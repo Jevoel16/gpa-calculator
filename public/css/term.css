@@ -136,7 +136,7 @@
   }
   .course-table tr {
     display: grid;
-    grid-template-columns: 96px minmax(0, 1fr) 42px;
+    grid-template-columns: 96px minmax(0, 1fr) 44px;
     gap: 8px;
     padding: 10px 0;
     border-bottom: 1px solid var(--border);

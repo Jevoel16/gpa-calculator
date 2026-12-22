@@ -379,16 +379,17 @@ option {
 .theme-picker {
   display: inline-flex;
   flex: none;
-  width: 122px;
-  height: 42px;
+  /* Reserved, because the buttons are added by script */
+  width: 134px;
+  height: 46px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 }
 .theme-picker button {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: calc(var(--radius-sm) - 1px);
@@ -584,6 +585,25 @@ option {
 @media (max-width: 440px) {
   .brand-name {
     display: none;
+  }
+}
+
+/* Fingers need 44px. min-height also wins over the smaller heights set per view. */
+@media (max-width: 640px), (pointer: coarse) {
+  input:not(.sr-only, [type='checkbox']),
+  select,
+  .btn,
+  .seg,
+  .user-chip,
+  .tab,
+  a.brand,
+  .toast-close {
+    min-height: 44px;
+  }
+  .btn-icon,
+  .user-chip,
+  .toast-close {
+    min-width: 44px;
   }
 }
 
