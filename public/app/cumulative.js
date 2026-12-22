@@ -94,16 +94,16 @@ function addAdditionalSubject() {
   const gradeInput = $('additionalSubjectGrade');
 
   const name = nameInput.value.trim();
-  const units = Number(unitsInput.value);
+  const units = unitsInput.value.trim();
   const grade = gradeInput.value.trim();
 
   if (!name) return toast('Subject name is required', 'error');
-  if (!units || units <= 0) return toast('Units must be a positive number', 'error');
+  if (!Scales.isValidUnits(units)) return toast(`Enter units from ${Scales.MIN_UNITS} to ${Scales.MAX_UNITS}`, 'error');
   if (!grade) return toast('Grade is required', 'error');
   if (!Scales.normalizeGrade(cumulativeScale(), grade))
     return toast(`Enter a grade on ${cumulativeScale().name}`, 'error');
 
-  additionalSubjects.push({ name, units, grade: Scales.normalizeGrade(cumulativeScale(), grade) });
+  additionalSubjects.push({ name, units: Number(units), grade: Scales.normalizeGrade(cumulativeScale(), grade) });
   nameInput.value = '';
   unitsInput.value = '';
   gradeInput.value = '';

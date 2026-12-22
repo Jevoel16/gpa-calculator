@@ -7,7 +7,6 @@ const { resolveScale, scaleForRequest } = require('../lib/scales');
 const MAX_NAME_LENGTH = 100; // matches the VARCHAR(100) name columns
 const MAX_CODE_LENGTH = 20;
 const MAX_COURSES = 100;
-const MAX_UNITS = 30;
 
 // Thrown for requests the service refuses; routes answer with its status and message
 class GpaError extends Error {
@@ -27,8 +26,9 @@ function sanitizeCourses(courses, scale = defaultScale()) {
   const clean = [];
   for (const c of courses) {
     if (!c || typeof c !== 'object' || !isValidName(c.name)) return null;
-    const units = Number(c.units ?? c.credits);
-    if (!Number.isFinite(units) || units <= 0 || units > MAX_UNITS) return null;
+    const rawUnits = c.units ?? c.credits;
+    if (!scales.isValidUnits(rawUnits)) return null;
+    const units = Number(rawUnits);
     const grade = scales.normalizeGrade(scale, c.grade);
     if (!grade) return null;
     // Course code is optional (e.g. "CCC100" from a MyIIT paste); stored only when given

@@ -71,6 +71,8 @@ test('sanitizeCourses rejects malformed input', () => {
   assert.equal(sanitizeCourses([{ ...valid, grade: '4.00' }]), null, 'grade not on the scale');
   assert.equal(sanitizeCourses([{ ...valid, units: 0 }]), null, 'zero units');
   assert.equal(sanitizeCourses([{ ...valid, units: 31 }]), null, 'too many units');
+  assert.equal(sanitizeCourses([{ ...valid, units: 1e-9 }]), null, 'next to no units');
+  for (const units of [true, [3], '', null]) assert.equal(sanitizeCourses([{ ...valid, units }]), null, 'not a number');
   assert.equal(sanitizeCourses([{ ...valid, name: '' }]), null, 'empty name');
   assert.equal(sanitizeCourses([{ ...valid, name: 'x'.repeat(101) }]), null, 'name too long');
   assert.equal(sanitizeCourses(Array(101).fill(valid)), null, 'too many courses');

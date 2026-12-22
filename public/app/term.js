@@ -17,6 +17,7 @@ import { goTo } from './nav.js';
 import { loadList } from './lists.js';
 
 const TermForm = window.TermFormState;
+const CourseRow = window.CourseRow;
 const FormMode = TermForm.Status;
 const MYIIT_SCALE_ID = 'msu-iit';
 
@@ -28,9 +29,21 @@ function bindCourseField(el) {
   el.addEventListener('input', () => {
     const typedGrade = el.classList.contains('course-grade') && el.tagName === 'INPUT' && el.value.trim();
     if (typedGrade && !Scales.normalizeGrade(termScale, el.value)) el.setAttribute('aria-invalid', 'true');
-    else el.removeAttribute('aria-invalid');
+    else clearFlag(el);
     updateTermSummary();
   });
+}
+
+// Points the field at the error text, only while it is wrong, so screen readers read them together
+function flag(el) {
+  el.setAttribute('aria-invalid', 'true');
+  el.setAttribute('aria-describedby', 'termError');
+}
+
+function clearFlag(el) {
+  el.removeAttribute('aria-invalid');
+  el.removeAttribute('aria-describedby');
+  if (!document.querySelector('#newTermSection [aria-describedby="termError"]')) $('termError').textContent = '';
 }
 
 function renumberRows() {
@@ -53,6 +66,8 @@ function addRow(values = {}) {
   tr.querySelector('button').addEventListener('click', () => {
     tr.remove();
     renumberRows();
+    // The row numbers in the message may be off now; the next save writes a new one
+    $('termError').textContent = '';
     updateTermSummary();
   });
   tr.querySelectorAll('input, select').forEach(bindCourseField);
@@ -62,16 +77,38 @@ function addRow(values = {}) {
   return tr;
 }
 
+// Every row as typed, with the fields it still needs
+function readRows() {
+  return Array.from(document.querySelectorAll('#coursesBody tr'), tr => {
+    const value = field => tr.querySelector(`.course-${field}`).value.trim();
+    const values = { code: value('code'), name: value('name'), units: value('units'), grade: value('grade') };
+    return { tr, values, problems: CourseRow.problems(values, termScale) };
+  });
+}
+
+// The complete rows, ready to count and save
 function readCourses() {
-  const rows = Array.from(document.querySelectorAll('#coursesBody tr'));
-  return rows
-    .map(r => ({
-      code: r.querySelector('.course-code').value.trim(),
-      name: r.querySelector('.course-name').value.trim(),
-      units: Number(r.querySelector('.course-units').value) || 0,
-      grade: r.querySelector('.course-grade').value.trim(),
-    }))
-    .filter(c => c.name && c.units > 0 && c.grade);
+  return readRows()
+    .filter(r => !r.problems.length && !CourseRow.isBlank(r.values))
+    .map(r => ({ ...r.values, units: Number(r.values.units) }));
+}
+
+// Says what is missing and focuses the first field to fix; returns false when the term can't be saved yet
+function checkForm() {
+  document.querySelectorAll('#newTermSection [aria-invalid]').forEach(clearFlag);
+  const rows = readRows();
+  const wrong = rows.flatMap(r => r.problems.map(field => r.tr.querySelector(`.course-${field}`)));
+  const messages = [CourseRow.describe(rows.map(r => r.problems))];
+  if (rows.every(r => CourseRow.isBlank(r.values))) messages.unshift('Add at least one course.');
+  if (!$('termName').value.trim()) {
+    messages.unshift('Add a term name.');
+    wrong.unshift($('termName'));
+  }
+  const text = messages.filter(Boolean).join(' ');
+  $('termError').textContent = text;
+  wrong.forEach(flag);
+  if (wrong.length) wrong[0].focus();
+  return !text;
 }
 
 function updateTermSummary() {
@@ -119,6 +156,8 @@ function changeTermScale() {
 
 export function resetTermForm() {
   $('termName').value = '';
+  clearFlag($('termName'));
+  $('termError').textContent = '';
   $('coursesBody').innerHTML = '';
   dispatchTermForm({ type: 'cleared' });
   setTermScale(account.defaultScaleId);
@@ -169,6 +208,8 @@ function dispatchTermForm(event) {
 
 export function loadTermData(record, { edit = false } = {}) {
   $('termName').value = record.termName;
+  clearFlag($('termName'));
+  $('termError').textContent = '';
   $('coursesBody').innerHTML = '';
   setTermScale(scaleOf(record).id);
   for (const course of record.courses) addRow(course);
@@ -180,13 +221,9 @@ export function loadTermData(record, { edit = false } = {}) {
 }
 
 async function saveTerm() {
+  if (!checkForm()) return;
   const termName = $('termName').value.trim();
   const courses = readCourses();
-
-  if (!termName || courses.length === 0) {
-    toast('Add a term name and at least one complete course', 'error');
-    return;
-  }
 
   const btn = $('saveBtn');
   btn.disabled = true;
@@ -230,7 +267,7 @@ function handleTermPaste(event) {
     const note = switchScale();
     if (note) toast(note.trim());
     fillRow(row, courses[0]);
-    markMissingUnits([row]);
+    markMissing([row]);
     updateTermSummary();
     return;
   }
@@ -244,12 +281,13 @@ function handleTermPaste(event) {
   const note = switchScale();
   const rows = courses.map(course => addRow(course));
   dispatchTermForm({ type: 'pasted' });
-  const missing = markMissingUnits(rows);
+  $('termError').textContent = '';
+  const missing = markMissing(rows);
   if (missing.length) missing[0].focus();
   toast(
     `Pasted ${courses.length} course${courses.length === 1 ? '' : 's'} from MyIIT.` +
       note +
-      (missing.length ? ' Fill in the units to compute your GPA.' : '') +
+      (missing.length ? ' Fill in the highlighted fields to compute your GPA.' : '') +
       (moreTerms ? ' Only the first term was used.' : '')
   );
 }
@@ -261,20 +299,17 @@ function fillRow(row, course) {
   if (course.grade) row.querySelector('.course-grade').value = Scales.normalizeGrade(termScale, course.grade) || '';
 }
 
-// Units aren't in the MyIIT copy, so empty ones are flagged until the user fills them in
-function markMissingUnits(rows) {
-  const missing = [];
-  for (const row of rows) {
-    const input = row.querySelector('.course-units');
-    if (!input.value) {
-      input.setAttribute('aria-invalid', 'true');
-      missing.push(input);
-    }
-  }
+// A MyIIT copy has no units, and may have a grade this scale doesn't; both are flagged until filled in
+function markMissing(rows) {
+  const missing = rows
+    .flatMap(row => [row.querySelector('.course-units'), row.querySelector('.course-grade')])
+    .filter(field => !field.value);
+  missing.forEach(field => field.setAttribute('aria-invalid', 'true'));
   return missing;
 }
 
 export function initTerm() {
+  $('termName').addEventListener('input', () => clearFlag($('termName')));
   $('termScale').addEventListener('change', changeTermScale);
   $('addRowBtn').addEventListener('click', () => {
     addRow();

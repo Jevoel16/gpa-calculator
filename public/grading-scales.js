@@ -1,6 +1,8 @@
 // Never change a shipped scale's points (saved terms are recomputed); add a new id instead
 (function (root) {
   const DEFAULT_SCALE_ID = 'msu-iit';
+  const MIN_UNITS = 0.25;
+  const MAX_UNITS = 30;
 
   // Each band applies while the GPA is at or better than `limit`; the last band (limit null) catches the rest
   const SCALES = [
@@ -233,6 +235,13 @@
     return grade ? grade.value : null;
   }
 
+  // A number, or the text of one; anything else (true, [3], '') is refused instead of being converted
+  function isValidUnits(value) {
+    if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return false;
+    const units = Number(value);
+    return units >= MIN_UNITS && units <= MAX_UNITS;
+  }
+
   // Numbers carry over only between scales of the same kind; marks only if the new scale has them
   function carryGrade(from, to, raw) {
     const before = normalizeGrade(from, raw);
@@ -289,6 +298,9 @@
 
   const api = {
     DEFAULT_SCALE_ID,
+    MIN_UNITS,
+    MAX_UNITS,
+    isValidUnits,
     getScale,
     listScales,
     findGrade,
