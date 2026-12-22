@@ -32,16 +32,18 @@ function startSession(req, auth, cb) {
 
 // Visitors who aren't signed in get a short session for the OAuth round trip, so abandoned attempts expire quickly
 async function beginOAuth(req, res, authUrl) {
-  const key = `oauth-ip|${req.ip}`;
-  if ((await rateLimit.getCount(key)) >= MAX_OAUTH_STARTS_PER_IP) return res.redirect('/login?error=busy');
-  await rateLimit.recordFailure(key, LOGIN_WINDOW_MS);
+  const limit = { key: `oauth-ip|${req.ip}`, max: MAX_OAUTH_STARTS_PER_IP };
+  if (!(await rateLimit.take([limit], LOGIN_WINDOW_MS))) return res.redirect('/login?error=busy');
+  // Set only past the limit: touching the session makes express-session save a row
+  const state = crypto.randomBytes(16).toString('hex');
+  req.session.oauthState = state;
   if (readSession(req.session).status !== SessionStatus.SIGNED_IN) req.session.cookie.maxAge = OAUTH_SESSION_MS;
   req.session.save(err => {
     if (err) {
       logError(req, err);
       return res.redirect('/login?error=oauth');
     }
-    res.redirect(authUrl);
+    res.redirect(authUrl(state));
   });
 }
 
@@ -81,11 +83,6 @@ const ALREADY_SET_UP = 'This account is already set up. Sign in with its usernam
 const OAUTH_SESSION_MS = 10 * 60 * 1000;
 const SETUP_SESSION_MS = 30 * 60 * 1000;
 
-async function isThrottled(keys) {
-  const counts = await Promise.all(keys.map(k => rateLimit.getCount(k.key)));
-  return counts.some((count, i) => count >= keys[i].max);
-}
-
 function loginLimits(req, identifier) {
   return [
     { key: `login|${req.ip}|${identifier}`, max: MAX_FAILED_PER_ACCOUNT },
@@ -96,18 +93,15 @@ function loginLimits(req, identifier) {
 
 // Start Google sign-in
 router.get('/google', (req, res) => {
-  const state = crypto.randomBytes(16).toString('hex');
-  req.session.oauthState = state;
-
-  const url = client.generateAuthUrl({
-    scope: ['openid', 'email', 'profile'],
-    state,
-    // The hd hint limits Google's account chooser to the school domain, so skip it when external accounts are allowed
-    ...(allowExternal ? {} : { hd: allowedDomains[0] }),
-    prompt: 'select_account',
-  });
-
-  return beginOAuth(req, res, url);
+  return beginOAuth(req, res, state =>
+    client.generateAuthUrl({
+      scope: ['openid', 'email', 'profile'],
+      state,
+      // The hd hint limits Google's account chooser to the school domain, so skip it when external accounts are allowed
+      ...(allowExternal ? {} : { hd: allowedDomains[0] }),
+      prompt: 'select_account',
+    })
+  );
 });
 
 // Google redirects back here
@@ -142,17 +136,15 @@ router.get('/google/callback', async (req, res) => {
 
 // Start GitHub sign-in
 router.get('/github', (req, res) => {
-  const state = crypto.randomBytes(16).toString('hex');
-  req.session.oauthState = state;
-
-  const params = new URLSearchParams({
-    client_id: GITHUB_CLIENT_ID,
-    redirect_uri: GITHUB_REDIRECT_URI,
-    scope: 'read:user user:email',
-    state,
+  return beginOAuth(req, res, state => {
+    const params = new URLSearchParams({
+      client_id: GITHUB_CLIENT_ID,
+      redirect_uri: GITHUB_REDIRECT_URI,
+      scope: 'read:user user:email',
+      state,
+    });
+    return `https://github.com/login/oauth/authorize?${params}`;
   });
-
-  return beginOAuth(req, res, `https://github.com/login/oauth/authorize?${params}`);
 });
 
 // GitHub redirects back here
@@ -221,16 +213,17 @@ router.post('/login', async (req, res) => {
   }
 
   const limits = loginLimits(req, identifier);
-  if (await isThrottled(limits)) return res.status(429).json({ error: TOO_MANY });
+  if (!(await rateLimit.take(limits, LOGIN_WINDOW_MS))) return res.status(429).json({ error: TOO_MANY });
 
   const userId = await Users.checkPassword(identifier, password);
-  if (!userId) {
-    await Promise.all(limits.map(l => rateLimit.recordFailure(l.key, LOGIN_WINDOW_MS)));
-    return res.status(401).json({ error: 'Invalid username/email or password' });
-  }
+  if (!userId) return res.status(401).json({ error: 'Invalid username/email or password' });
 
-  // Only the account counts reset; the per-IP count keeps limiting spraying from that address
-  await Promise.all([rateLimit.clear(limits[0].key), rateLimit.clear(limits[1].key)]);
+  // Only the account counts reset; earlier failures still count against the IP, which limits spraying from it
+  await Promise.all([
+    rateLimit.clear(limits[0].key),
+    rateLimit.clear(limits[1].key),
+    rateLimit.giveBack(limits[2].key),
+  ]);
   startSession(req, Session.transition(readSession(req.session), { type: 'signedIn', userId }), err => {
     if (err) {
       logError(req, err);
@@ -269,12 +262,11 @@ router.post('/setup', async (req, res) => {
     { key: `setup|${userId}`, max: MAX_TAKEN_PER_SETUP },
     { key: `setup-ip|${req.ip}`, max: MAX_FAILED_PER_IP },
   ];
-  if (await isThrottled(limits)) return res.status(429).json({ error: TOO_MANY });
+  if (!(await rateLimit.take(limits, LOGIN_WINDOW_MS))) return res.status(429).json({ error: TOO_MANY });
   const result = await Users.completeSetup(userId, username, password);
-  if (result === Users.SetupResult.TAKEN) {
-    await Promise.all(limits.map(l => rateLimit.recordFailure(l.key, LOGIN_WINDOW_MS)));
-    return res.status(409).json({ error: 'That username is taken' });
-  }
+  if (result === Users.SetupResult.TAKEN) return res.status(409).json({ error: 'That username is taken' });
+  // Only "username taken" answers count
+  await Promise.all(limits.map(l => rateLimit.giveBack(l.key)));
   if (result === Users.SetupResult.ALREADY_SET_UP) return res.status(409).json({ error: ALREADY_SET_UP });
 
   startSession(req, auth, err => {
@@ -324,14 +316,11 @@ router.post('/password', async (req, res) => {
   }
 
   const limit = { key: `password|${userId}`, max: MAX_FAILED_PER_ACCOUNT };
-  if (await isThrottled([limit])) return res.status(429).json({ error: TOO_MANY });
+  if (!(await rateLimit.take([limit], LOGIN_WINDOW_MS))) return res.status(429).json({ error: TOO_MANY });
 
   const matches = await Users.verifyCurrentPassword(userId, currentPassword);
   if (matches === null) return res.status(401).json({ error: 'Unauthorized' });
-  if (!matches) {
-    await rateLimit.recordFailure(limit.key, LOGIN_WINDOW_MS);
-    return res.status(400).json({ error: 'Current password is incorrect' });
-  }
+  if (!matches) return res.status(400).json({ error: 'Current password is incorrect' });
 
   await rateLimit.clear(limit.key);
   await Users.setPassword(userId, newPassword, req.sessionID);

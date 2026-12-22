@@ -22,6 +22,16 @@ test('counts reset once the window has passed', async () => {
   assert.equal(await rateLimit.getCount(key), 0);
 });
 
+test('take allows up to the limit and gives blocked attempts back', async () => {
+  const limit = { key: `take|${Date.now()}`, max: 2 };
+  assert.equal(await rateLimit.take([limit], 60_000), true);
+  assert.equal(await rateLimit.take([limit], 60_000), true);
+  assert.equal(await rateLimit.take([limit], 60_000), false);
+  assert.equal(await rateLimit.getCount(limit.key), 2);
+  await rateLimit.giveBack(limit.key);
+  assert.equal(await rateLimit.take([limit], 60_000), true);
+});
+
 test('keys are counted separately', async () => {
   const a = `a|${Date.now()}`;
   const b = `b|${Date.now()}`;
