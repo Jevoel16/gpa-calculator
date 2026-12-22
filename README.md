@@ -48,7 +48,7 @@ The reasons behind the main technical choices are in [docs/decisions.md](docs/de
 <td width="50%" align="center"><b>History</b><br><a href="docs/images/history.png"><img src="docs/images/history.png" width="100%" alt="History view with a chart of term GPA and running CGPA above the term cards, each GPA coloured by its grade band, and the grading scale on the left"></a></td>
 </tr>
 <tr>
-<td width="50%" align="center"><b>Settings</b><br><a href="docs/images/settings.png"><img src="docs/images/settings.png" width="100%" alt="Settings view with account details and the change-password form"></a></td>
+<td width="50%" align="center"><b>Settings</b><br><a href="docs/images/settings.png"><img src="docs/images/settings.png" width="100%" alt="Settings view with account details, the default grading system, consent to stored grades, and the change-password and delete-account forms"></a></td>
 <td width="50%" align="center"><b>Dark mode</b><br><a href="docs/images/new-term-dark.png"><img src="docs/images/new-term-dark.png" width="100%" alt="New Term view in the dark theme"></a></td>
 </tr>
 <tr>
@@ -62,6 +62,7 @@ The reasons behind the main technical choices are in [docs/decisions.md](docs/de
 ## Features
 
 - Sign in with Google, GitHub, or a username and password. Grades stay private to your account ([what's stored](public/privacy.html)).
+- Nothing is stored until you agree to it. Withdraw your consent or delete your account yourself in Settings.
 - Forgot the password? Sign in with Google or GitHub and set a new one in Settings.
 - Live term GPA, units and course count as you type. An unfinished course stops the save and says what it still needs.
 - Paste a semester straight from MyIIT to fill in the term and courses.
@@ -146,9 +147,9 @@ Settings come from `.env` (see [`.env.example`](.env.example)), or from **Projec
 ## Usage
 
 1. Open the site. The homepage's **How to use it** tab walks through the steps below (on a phone, it's under the menu button). Click **Sign in** and continue with Google or GitHub; the first time, choose a username and password.
-2. On **New Term**, type a term name and add courses with units and grades, or paste a semester copied from MyIIT and fill in the highlighted units. Click **Save record**.
+2. On **New Term**, type a term name and add courses with units and grades, or paste a semester copied from MyIIT and fill in the highlighted units. Click **Save record**; the first time, you're asked to agree to storing your grades.
 3. On **Cumulative**, tick the saved terms to include, add extra subjects if needed, then name and save the CGPA. The **Target** tab shows the average next term needs for a goal: pick Latin honors or type a CGPA, then enter next term's units.
-4. On **History**, follow your GPA term by term on the chart, and edit, copy or delete saved terms beside the grading scale. **Download CSV** and **Save as PDF** export the whole transcript. **Settings** holds your default grading system and password.
+4. On **History**, follow your GPA term by term on the chart, and edit, copy or delete saved terms beside the grading scale. **Download CSV** and **Save as PDF** export the whole transcript. **Settings** holds your default grading system, password, consent and account deletion.
 
 The API is described in [docs/api.md](docs/api.md), and importing terms from an old database dump in [docs/setup.md](docs/setup.md#importing-terms-from-an-old-database-dump).
 
