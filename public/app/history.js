@@ -153,9 +153,10 @@ function drawTrend() {
       t => `<tr><th scope="row">${escapeHtml(t.termName)}</th><td>${format(t.gpa)}</td><td>${format(t.cgpa)}</td></tr>`
     )
     .join('');
+  // The wrapper is what gets hidden: a table ignores .sr-only's 1px width and would widen the page on phones
   chart.innerHTML =
     window.TrendChart.trendChartSvg(group, width) +
-    `<table class="sr-only"><caption>GPA by term, oldest first</caption><thead><tr><th>Term</th><th>Term GPA</th><th>CGPA so far</th></tr></thead><tbody>${rows}</tbody></table>`;
+    `<div class="sr-only"><table><caption>GPA by term, oldest first</caption><thead><tr><th>Term</th><th>Term GPA</th><th>CGPA so far</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function savedTerms() {

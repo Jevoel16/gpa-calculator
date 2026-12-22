@@ -36,3 +36,11 @@ test('terms with no graded units are left out and names are escaped', () => {
   assert.ok(svg.includes('&lt;b&gt;1st&lt;/b&gt;'));
   assert.ok(!svg.includes('<b>'));
 });
+
+test('tables for screen readers are hidden by a wrapper, since a table ignores the 1px width', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'history.js'), 'utf8');
+  assert.match(source, /<div class="sr-only"><table>/);
+  assert.doesNotMatch(source, /<table class="sr-only"/);
+});
