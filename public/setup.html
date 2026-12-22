@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/css/auth.css" />
     <script src="/darkmode.js"></script>
     <!-- Vercel Web Analytics: served same-origin by Vercel, so the strict CSP still holds -->
+    <script src="/analytics.js"></script>
     <script defer src="/_vercel/insights/script.js"></script>
   </head>
   <body>
@@ -81,6 +82,10 @@
             <button id="setupBtn" class="btn btn-block" type="submit">Continue</button>
           </form>
 
+          <p class="auth-hint">
+            Continuing uses a cookie that keeps you signed in for 7 days after your last visit.
+            <a href="/privacy">What's stored</a>
+          </p>
           <div id="msg" class="alert" role="alert"></div>
           <noscript><p class="alert">Please enable JavaScript to finish setting up.</p></noscript>
 
@@ -99,6 +104,7 @@
         Built by <a href="https://github.com/Jevoel16">Sprucetrap</a>.
         <a href="https://github.com/Jevoel16/gpa-calculator/blob/main/LICENSE">License</a>
       </p>
+      <p>Your theme choice is saved in this browser.</p>
     </footer>
 
     <script src="/setup.js"></script>

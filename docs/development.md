@@ -49,6 +49,7 @@ gpa-calculator/
 │   ├── transcript.js      # Terms in date order per grading system, running CGPA and the CSV (also used by the tests)
 │   ├── trend-chart.js     # Draws the History chart as SVG
 │   ├── target-gpa.js      # Average needed next term for a target CGPA
+│   ├── analytics.js       # Filters what Vercel Web Analytics may count
 │   ├── darkmode.js        # Theme handling (follows the system until you choose)
 │   ├── fonts/             # Self-hosted Inter variable font and its OFL license
 │   ├── icons/             # App icons (192, 512, maskable, Apple touch icon)
@@ -98,6 +99,8 @@ CI: GitHub Actions ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) r
 | `test/database.test.js` | The main flows on a real MySQL database: sign-in, term and CGPA create/read/update/delete, one user kept out of another's terms, password change and logout, accents, the sign-in limit, the history index |
 | `test/oauth-callbacks.test.js` | Google and GitHub sign-in from the callback on, with the providers and database stubbed: new accounts, linking by email, refused emails, replacing a forgotten password, logout |
 | `test/course-row.test.js` | Which fields an unfinished course row still needs, and the message that says so |
+| `test/delete-account.test.js` | Deleting your own account: password needed, everything removed or nothing |
+| `test/analytics.test.js` | What page view counts may contain, and that every page loads the filter first |
 | `test/gpa.test.js` | Weighted GPA, `P` / `INC` / `DROP` rules, input validation limits, optional course code |
 | `test/seed-demo.test.js` | The demo seed writes only to `gpa_app_dev`, and its sample terms pass the same checks as saved ones |
 | `test/myiit-paste.test.js` | Parsing MyIIT copies: term name, courses, grade normalising, spaced copies, ignoring ordinary text |

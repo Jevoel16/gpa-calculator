@@ -38,6 +38,31 @@
 .doc li + li {
   margin-top: 6px;
 }
+.doc p + p,
+.doc-table + p {
+  margin-top: 12px;
+}
+/* Scrolls inside itself on phones, so the page never does */
+.doc-table {
+  overflow-x: auto;
+}
+.doc-table table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.doc-table th,
+.doc-table td {
+  padding: 10px 16px 10px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.doc-table:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
 .notfound-card {
   margin: auto;
   width: 100%;
